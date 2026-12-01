@@ -1,0 +1,284 @@
+{
+  "name": "Weather_famamba_L96_H96_s2021",
+  "dataset": "Weather",
+  "model": "famamba",
+  "seq_len": 96,
+  "pred_len": 96,
+  "seed": 2021,
+  "tag": "",
+  "smoke": false,
+  "test": {
+    "mse": 0.1804591566324234,
+    "mae": 0.2309401035308838,
+    "pbse_trend": 0.20425195086701978,
+    "hfrr_trend": 0.9771097451658343,
+    "pbse_low": 0.9917013939884355,
+    "hfrr_low": 0.07742130568681277,
+    "pbse_mid": 1.0170808818493684,
+    "hfrr_mid": 0.06322479485359582,
+    "pbse_high": 1.0299387424742632,
+    "hfrr_high": 0.06257697096370746
+  },
+  "val": {
+    "mse": 0.4164227843284607,
+    "mae": 0.29103565216064453,
+    "pbse_trend": 0.4326445106109174,
+    "hfrr_trend": 0.8280547222164647,
+    "pbse_low": 0.9512027158586118,
+    "hfrr_low": 0.07568524647339052,
+    "pbse_mid": 0.9768839570231245,
+    "hfrr_mid": 0.0774009254600502,
+    "pbse_high": 0.992756266782872,
+    "hfrr_high": 0.07954454389675643
+  },
+  "best_epoch": 5,
+  "epochs_run": 10,
+  "max_batches": 150,
+  "batches_per_epoch": 150,
+  "history": [
+    {
+      "epoch": 0,
+      "batches": 150,
+      "train_loss": 0.6460771564642588,
+      "val_mse": 0.49368974566459656,
+      "val_mae": 0.33518707752227783,
+      "seconds": 320.69763588905334
+    },
+    {
+      "epoch": 1,
+      "batches": 150,
+      "train_loss": 0.5488855508963267,
+      "val_mse": 0.47664201259613037,
+      "val_mae": 0.3256639838218689,
+      "seconds": 306.1946346759796
+    },
+    {
+      "epoch": 2,
+      "batches": 150,
+      "train_loss": 0.5299030693372091,
+      "val_mse": 0.4619642496109009,
+      "val_mae": 0.31583037972450256,
+      "seconds": 294.4288806915283
+    },
+    {
+      "epoch": 3,
+      "batches": 150,
+      "train_loss": 0.48346728523572285,
+      "val_mse": 0.44926682114601135,
+      "val_mae": 0.3037416636943817,
+      "seconds": 300.1291751861572
+    },
+    {
+      "epoch": 4,
+      "batches": 150,
+      "train_loss": 0.5305074002345403,
+      "val_mse": 0.44989877939224243,
+      "val_mae": 0.30278560519218445,
+      "seconds": 300.8307707309723
+    },
+    {
+      "epoch": 5,
+      "batches": 150,
+      "train_loss": 0.4695200830698013,
+      "val_mse": 0.4412955343723297,
+      "val_mae": 0.29546627402305603,
+      "seconds": 365.2119629383087
+    },
+    {
+      "epoch": 6,
+      "batches": 150,
+      "train_loss": 0.46793450315793356,
+      "val_mse": 0.45177340507507324,
+      "val_mae": 0.3007505238056183,
+      "seconds": 416.09492540359497
+    },
+    {
+      "epoch": 7,
+      "batches": 150,
+      "train_loss": 0.4868980985879898,
+      "val_mse": 0.4447457492351532,
+      "val_mae": 0.2958109676837921,
+      "seconds": 315.0478479862213
+    },
+    {
+      "epoch": 8,
+      "batches": 150,
+      "train_loss": 0.42427897532780967,
+      "val_mse": 0.45749858021736145,
+      "val_mae": 0.3059294521808624,
+      "seconds": 326.50808930397034
+    },
+    {
+      "epoch": 9,
+      "batches": 150,
+      "train_loss": 0.4683533319830894,
+      "val_mse": 0.4483543634414673,
+      "val_mae": 0.29808852076530457,
+      "seconds": 327.012188911438
+    }
+  ],
+  "n_parameters": 58348,
+  "train_seconds": 3989.718987226486,
+  "seconds_per_epoch": 327.2156111717224,
+  "device": "cpu",
+  "environment": {
+    "python": "3.14.3",
+    "torch": "2.15.0+cpu",
+    "cuda": null,
+    "gpu": null
+  },
+  "config": {
+    "data": {
+      "root": "./dataset",
+      "seq_len": 96,
+      "pred_len": 96,
+      "features": "M",
+      "scale": true,
+      "name": "Weather",
+      "file": "weather/weather.csv",
+      "loader": "custom",
+      "n_vars": 21,
+      "freq_hours": 0.16666667,
+      "known_periods": [
+        144,
+        1008
+      ]
+    },
+    "train": {
+      "epochs": 15,
+      "patience": 4,
+      "batch_size": 32,
+      "max_batches": 150,
+      "lr": 0.0005,
+      "weight_decay": 0.0,
+      "lr_schedule": "cosine",
+      "grad_clip": 5.0,
+      "num_workers": 0,
+      "amp": false,
+      "seed": 2021
+    },
+    "eval": {
+      "pbse_bands": [
+        [
+          0.0,
+          0.1
+        ],
+        [
+          0.1,
+          0.3
+        ],
+        [
+          0.3,
+          0.6
+        ],
+        [
+          0.6,
+          1.0
+        ]
+      ],
+      "pbse_band_names": [
+        "trend",
+        "low",
+        "mid",
+        "high"
+      ],
+      "val_max_batches": 120
+    },
+    "log": {
+      "results_dir": "./results/runs",
+      "checkpoint_dir": "./checkpoints",
+      "save_checkpoint": false,
+      "verbose": true
+    },
+    "model": {
+      "channel_mixing": true,
+      "name": "famamba",
+      "d_model": 64,
+      "n_layers": 1,
+      "d_state": 2,
+      "d_conv": 4,
+      "expand": 1,
+      "dropout": 0.1,
+      "n_bands": 2,
+      "head_dim": 32,
+      "bidirectional": false,
+      "chunk_size": 8,
+      "grad_checkpoint": false,
+      "lsd": {
+        "enabled": true,
+        "mode": "learnable",
+        "init_from_periodogram": true,
+        "learn_centers": true,
+        "learn_widths": true,
+        "min_width": 0.01
+      },
+      "brs6": {
+        "complex_poles": true,
+        "decouple_delta": true,
+        "lock_resonance": true,
+        "learn_omega": true,
+        "dt_min": 0.001,
+        "dt_max": 0.1
+      }
+    },
+    "loss": {
+      "spectral_weight": 0.1,
+      "spectral_norm": "l1",
+      "energy_weighted_bands": true
+    }
+  },
+  "bands": {
+    "centres": [
+      0.0,
+      0.013430854305624962,
+      0.03611607477068901
+    ],
+    "widths": [
+      0.019947431981563568,
+      0.018633175641298294,
+      0.11459064483642578
+    ],
+    "periods": [
+      Infinity,
+      74.45542757329972,
+      27.688501764083657
+    ],
+    "gates": [
+      0.31237202882766724,
+      0.3373975455760956,
+      0.3502303957939148
+    ],
+    "poles": [
+      {
+        "radius": [
+          0.9901193976402283,
+          0.9804437160491943
+        ],
+        "angle": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "radius": [
+          0.9951514601707458,
+          0.995069146156311
+        ],
+        "angle": [
+          0.05596320703625679,
+          0.11168621480464935
+        ]
+      },
+      {
+        "radius": [
+          0.9949943423271179,
+          0.9950366020202637
+        ],
+        "angle": [
+          0.11346200108528137,
+          0.42044153809547424
+        ]
+      }
+    ]
+  }
+}

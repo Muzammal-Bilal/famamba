@@ -28,6 +28,17 @@
 #   --set train.epochs=15 --set train.patience=4 \
 #   --set train.max_batches=150 --set eval.val_max_batches=120
 #
+# The ablations use a smaller budget again:
+#
+#   --datasets etth1 --horizons 96 \
+#   --set train.epochs=12 --set train.patience=3 \
+#   --set train.max_batches=60 --set eval.val_max_batches=60
+#
+# Every variant is trained under that budget, including the complete model,
+# which is run as the `full` variant rather than borrowed from the main table.
+# Each ablation row is therefore compared only against a reference trained
+# identically, and no ablation number is comparable with the main table.
+#
 # On a GPU, drop all four flags to run the standard full protocol
 # (30 epochs, patience 5, complete passes). notebooks/kaggle_runner.ipynb does
 # exactly that.
