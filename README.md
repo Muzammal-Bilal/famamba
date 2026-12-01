@@ -21,7 +21,7 @@ reproducible on a CPU-only machine, just more slowly.
 ## Install
 
 ```bash
-git clone https://github.com/<user>/famamba.git
+git clone https://github.com/Muzammal-Bilal/famamba.git
 cd famamba
 pip install -r requirements.txt
 python -m src.data.download --all        # ~350 MB into ./dataset

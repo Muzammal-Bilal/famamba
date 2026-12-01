@@ -1,0 +1,184 @@
+{
+  "name": "ETTh1_patchtst_L96_H192_s2021",
+  "dataset": "ETTh1",
+  "model": "patchtst",
+  "seq_len": 96,
+  "pred_len": 192,
+  "seed": 2021,
+  "tag": "",
+  "smoke": false,
+  "test": {
+    "mse": 0.42748114466667175,
+    "mae": 0.43084239959716797,
+    "pbse_trend": 0.2657726929269272,
+    "hfrr_trend": 0.8462074437064127,
+    "pbse_low": 0.5286291541239012,
+    "hfrr_low": 0.4775994047523738,
+    "pbse_mid": 0.8516242463662866,
+    "hfrr_mid": 0.30748189166864975,
+    "pbse_high": 0.9666471145078954,
+    "hfrr_high": 0.1264348539769008
+  },
+  "val": {
+    "mse": 1.0140572786331177,
+    "mae": 0.6664646863937378,
+    "pbse_trend": 0.6902684710200808,
+    "hfrr_trend": 0.8799212726292474,
+    "pbse_low": 0.6073875663242266,
+    "hfrr_low": 0.3962368498109054,
+    "pbse_mid": 0.8894059058319917,
+    "hfrr_mid": 0.2645801066390671,
+    "pbse_high": 1.0187872348425726,
+    "hfrr_high": 0.10449713982578954
+  },
+  "best_epoch": 2,
+  "epochs_run": 7,
+  "max_batches": 150,
+  "batches_per_epoch": 150,
+  "history": [
+    {
+      "epoch": 0,
+      "batches": 150,
+      "train_loss": 0.44405787269274394,
+      "val_mse": 1.033255696296692,
+      "val_mae": 0.6787674427032471,
+      "seconds": 60.552480936050415
+    },
+    {
+      "epoch": 1,
+      "batches": 150,
+      "train_loss": 0.4149682033061981,
+      "val_mse": 1.0160465240478516,
+      "val_mae": 0.6688407063484192,
+      "seconds": 60.42866277694702
+    },
+    {
+      "epoch": 2,
+      "batches": 150,
+      "train_loss": 0.40026976466178893,
+      "val_mse": 1.0140572786331177,
+      "val_mae": 0.6664646863937378,
+      "seconds": 70.23075294494629
+    },
+    {
+      "epoch": 3,
+      "batches": 150,
+      "train_loss": 0.39268844564755756,
+      "val_mse": 1.0477713346481323,
+      "val_mae": 0.6841381788253784,
+      "seconds": 64.20532250404358
+    },
+    {
+      "epoch": 4,
+      "batches": 150,
+      "train_loss": 0.3861901092529297,
+      "val_mse": 1.054677963256836,
+      "val_mae": 0.6811693906784058,
+      "seconds": 61.22673797607422
+    },
+    {
+      "epoch": 5,
+      "batches": 150,
+      "train_loss": 0.37311365008354186,
+      "val_mse": 1.0533864498138428,
+      "val_mae": 0.6812573671340942,
+      "seconds": 61.40646433830261
+    },
+    {
+      "epoch": 6,
+      "batches": 150,
+      "train_loss": 0.3648627624909083,
+      "val_mse": 1.0617433786392212,
+      "val_mae": 0.6825907826423645,
+      "seconds": 62.359522342681885
+    }
+  ],
+  "n_parameters": 696270,
+  "train_seconds": 490.61302399635315,
+  "seconds_per_epoch": 62.91570625986372,
+  "device": "cpu",
+  "environment": {
+    "python": "3.14.3",
+    "torch": "2.15.0+cpu",
+    "cuda": null,
+    "gpu": null
+  },
+  "config": {
+    "data": {
+      "root": "./dataset",
+      "seq_len": 96,
+      "pred_len": 192,
+      "features": "M",
+      "scale": true,
+      "name": "ETTh1",
+      "file": "ETT-small/ETTh1.csv",
+      "loader": "ett_hour",
+      "n_vars": 7,
+      "freq_hours": 1.0,
+      "known_periods": [
+        24,
+        168
+      ]
+    },
+    "train": {
+      "epochs": 15,
+      "patience": 4,
+      "batch_size": 32,
+      "max_batches": 150,
+      "lr": 0.0005,
+      "weight_decay": 0.0,
+      "lr_schedule": "cosine",
+      "grad_clip": 5.0,
+      "num_workers": 0,
+      "amp": false,
+      "seed": 2021
+    },
+    "eval": {
+      "pbse_bands": [
+        [
+          0.0,
+          0.1
+        ],
+        [
+          0.1,
+          0.3
+        ],
+        [
+          0.3,
+          0.6
+        ],
+        [
+          0.6,
+          1.0
+        ]
+      ],
+      "pbse_band_names": [
+        "trend",
+        "low",
+        "mid",
+        "high"
+      ],
+      "val_max_batches": 120
+    },
+    "log": {
+      "results_dir": "./results/runs",
+      "checkpoint_dir": "./checkpoints",
+      "save_checkpoint": false,
+      "verbose": true
+    },
+    "model": {
+      "channel_mixing": true,
+      "name": "patchtst",
+      "d_model": 128,
+      "n_layers": 3,
+      "n_heads": 8,
+      "d_ff": 256,
+      "dropout": 0.1,
+      "patch_len": 16,
+      "stride": 8
+    },
+    "loss": {
+      "spectral_weight": 0.0
+    }
+  }
+}

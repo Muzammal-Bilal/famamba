@@ -11,6 +11,11 @@ Two things are measured.
 
 Timings are wall-clock on whatever device is available and are therefore only
 comparable within a single table, which the paper states.
+
+Run this on an otherwise idle machine. Training jobs sharing the CPU inflate
+every latency here by an amount that differs per model, which would silently
+reorder the table. The contention probe below is recorded so that a reader --
+or a later self -- can tell whether that rule was followed.
 """
 
 from __future__ import annotations
@@ -31,6 +36,26 @@ from src.train import pick_device
 
 MODELS = ["famamba", "vanilla_mamba", "dlinear", "patchtst", "itransformer", "autoformer"]
 SCALING_LENGTHS = [96, 192, 384, 768, 1536]
+
+
+#: Median wall time of :func:`contention_probe` on an idle machine. Calibrated
+#: once on the reference CPU; a run that reports much more than this was
+#: competing with something and its latencies should not be quoted.
+PROBE_IDLE_MS = 6.0
+
+
+def contention_probe(repeats: int = 25) -> float:
+    """Median time of a fixed small matmul, as a measure of machine load."""
+    a = torch.randn(512, 512)
+    b = torch.randn(512, 512)
+    for _ in range(3):
+        a @ b
+    samples = []
+    for _ in range(repeats):
+        start = time.perf_counter()
+        a @ b
+        samples.append((time.perf_counter() - start) * 1000.0)
+    return float(np.median(samples))
 
 
 def _peak_memory_mb(device: torch.device) -> float:
@@ -164,6 +189,11 @@ def main(argv: list[str] | None = None) -> int:
     torch.manual_seed(2021)
     print(f"device: {device}")
 
+    probe = contention_probe()
+    print(f"contention probe: {probe:.1f} ms (idle reference {PROBE_IDLE_MS:.1f} ms)")
+    if probe > 2 * PROBE_IDLE_MS:
+        print("  WARNING: the machine is busy; these latencies are not usable")
+
     print("\ncost table:")
     costs = cost_table(args.dataset, args.pred_len, args.batch, args.repeats, device)
 
@@ -178,6 +208,8 @@ def main(argv: list[str] | None = None) -> int:
         "batch_size": args.batch,
         "repeats": args.repeats,
         "device": str(device),
+        "contention_probe_ms": probe,
+        "contention_probe_idle_ms": PROBE_IDLE_MS,
         "environment": {
             "python": platform.python_version(),
             "torch": torch.__version__,

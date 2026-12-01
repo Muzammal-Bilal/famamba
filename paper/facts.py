@@ -16,9 +16,10 @@ import numpy as np
 import pandas as pd
 
 from analysis import stats as stats_module
-from analysis.aggregate import (DATASET_LABELS, MODEL_LABELS, ROOT,
+from analysis.aggregate import (DATASET_LABELS, MODEL_LABELS, MODEL_ORDER, ROOT,
                                 aggregate_seeds, improvement_over, load_runs,
                                 main_runs, pivot_metric, rank_models)
+from src.config import load_config
 
 PENDING = "[pending: run not yet complete]"
 
@@ -44,6 +45,33 @@ def _num(value, places: int = 3) -> str:
     if value is None or (isinstance(value, float) and not np.isfinite(value)):
         return PENDING
     return f"{value:.{places}f}"
+
+
+def _words(count: int) -> str:
+    """Small integers spelled out, as the prose requires."""
+    names = ["no", "one", "two", "three", "four", "five", "six", "seven"]
+    return names[count] if count < len(names) else str(count)
+
+
+def _english_list(items: list[str]) -> str:
+    if not items:
+        return PENDING
+    if len(items) == 1:
+        return items[0]
+    return ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def _signed(value: float | None, better: str = "lower", worse: str = "higher",
+            places: int = 1) -> str:
+    """A comparison read out with its own direction, e.g. ``2.1% lower``.
+
+    The manuscript must not contain a sentence whose verb presumes which way a
+    result went. Writing "reduces error by X" and letting X turn negative is
+    how a draft ends up asserting the opposite of its own table.
+    """
+    if value is None or (isinstance(value, float) and not np.isfinite(value)):
+        return PENDING
+    return f"{abs(100 * value):.{places}f}% {better if value > 0 else worse}"
 
 
 def theory_facts() -> dict:
@@ -87,6 +115,12 @@ def protocol_facts(frame: pd.DataFrame) -> dict:
                 "total_runs": "0", "batches_per_epoch": PENDING}
     main = main_runs(frame)
     caps = main["max_batches"].dropna().unique()
+    # The training hyperparameters are read from the config rather than typed
+    # into the prose, so changing a YAML file cannot leave the paper describing
+    # a setting that was never run.
+    base = load_config("etth1", "famamba")
+    models = [MODEL_LABELS.get(m, m) for m in MODEL_ORDER
+              if m in set(main["model"]) and m != "famamba"]
     return {
         "total_runs": str(len(main)),
         "total_all_runs": str(len(frame)),
@@ -96,6 +130,12 @@ def protocol_facts(frame: pd.DataFrame) -> dict:
         "mean_epochs_run": f"{main['epochs_run'].mean():.1f}",
         "device": main["device"].mode().iloc[0] if not main.empty else PENDING,
         "total_gpu_hours": f"{main['train_seconds'].sum() / 3600:.1f}",
+        "learning_rate": f"{base.get_path('train.lr'):g}",
+        "batch_size": str(int(base.get_path("train.batch_size"))),
+        "patience": str(int(base.get_path("train.patience"))),
+        "val_cap": str(base.get_path("eval.val_max_batches") or "no"),
+        "n_baselines": _words(len(models)),
+        "baseline_list": _english_list(models),
     }
 
 
@@ -121,11 +161,13 @@ def results_facts(agg: pd.DataFrame) -> dict:
     for key, model in [("best", best), ("mamba", "vanilla_mamba")]:
         if model and model in table.columns:
             gain = improvement_over(agg, model)
-            facts[f"gain_vs_{key}"] = _pct(gain.get("mean_relative_gain"))
+            facts[f"gain_vs_{key}"] = _signed(gain.get("mean_relative_gain"))
             facts[f"cells_won_vs_{key}"] = str(gain.get("cells_won", 0))
+            facts[f"mse_{key}"] = _num(table[model].mean())
         else:
             facts[f"gain_vs_{key}"] = PENDING
             facts[f"cells_won_vs_{key}"] = PENDING
+    facts["mse_ours"] = _num(table["famamba"].mean())
 
     facts["best_baseline"] = MODEL_LABELS.get(best, PENDING)
     ranks = rank_models(agg)
@@ -165,9 +207,20 @@ def spectral_facts(agg: pd.DataFrame) -> dict:
     if {"famamba", "vanilla_mamba"} <= set(grouped.index):
         ours = grouped.loc["famamba", "pbse_high"]
         theirs = grouped.loc["vanilla_mamba", "pbse_high"]
-        out["pbse_high_reduction"] = _pct((theirs - ours) / theirs)
+        out["pbse_high_reduction"] = _signed((theirs - ours) / theirs)
+        # Retention is a ratio whose target is one, so the meaningful quantity
+        # is how much of the missing energy the model recovers, not whether the
+        # number went up.
+        ours_h = grouped.loc["famamba", "hfrr_high"]
+        theirs_h = grouped.loc["vanilla_mamba", "hfrr_high"]
+        out["hfrr_high_recovered"] = _signed(
+            (abs(theirs_h - 1.0) - abs(ours_h - 1.0)) / abs(theirs_h - 1.0),
+            better="of that shortfall closed",
+            worse="further from the signal's own energy")
+        out["hfrr_high_ratio"] = _num(ours_h / theirs_h, 2)
     else:
         out["pbse_high_reduction"] = PENDING
+        out["hfrr_high_recovered"] = PENDING
     return out
 
 

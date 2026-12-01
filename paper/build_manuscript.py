@@ -36,7 +36,7 @@ TITLE = ("Frequency-Aware Mamba: A Band-Resonant State-Space Model with "
          "Forecasting")
 AUTHORS = "Author Name"
 AFFILIATION = "Department of Computer Science, Institution, City, Country"
-REPO_URL = "https://github.com/REPLACE-ME/famamba"
+REPO_URL = "https://github.com/Muzammal-Bilal/famamba"
 
 N = Numbering()
 
@@ -70,39 +70,46 @@ def _reserve() -> None:
 
 
 # --------------------------------------------------------------------------
-def abstract(document, f: dict) -> None:
+def abstract(document, f: dict) -> int:
+    """Emit the structured abstract and return its length in words.
+
+    The four labelled parts are what the length limit applies to; the keyword
+    line is not part of the abstract.
+    """
     document.add_heading("Abstract", level=1)
-    para(document,
+    parts = []
+    parts.append(para(document,
          "**Objectives.** Selective state-space models such as Mamba forecast "
-         "long horizons at linear cost, but their real-valued diagonal state "
-         "matrix makes every layer a one-pole low-pass filter whose cutoff and "
-         "memory length are the same parameter. This work asks whether removing "
-         "that constraint, rather than pre-filtering the input, improves "
-         "long-horizon forecasting.")
-    para(document,
+         "long horizons at linear cost, but their real diagonal state matrix "
+         "makes every layer a one-pole low-pass filter whose cutoff and memory "
+         "length are the same parameter. This work asks whether removing that "
+         "constraint, rather than pre-filtering the input, improves "
+         "long-horizon forecasting."))
+    parts.append(para(document,
          "**Methodology.** We derive the frequency response of a selective "
          "state-space layer and show the memory-bandwidth coupling in closed "
-         "form. We then propose FAMamba, which learns a soft spectral partition "
-         "of the lookback and gives each band its own selective recurrence with "
-         "complex poles placed on the unit circle at that band's centre "
-         "frequency, under a discretization that applies the step size to decay "
-         "alone. Four benchmarks, four horizons and five baselines are run "
-         "under one shared budget.")
-    para(document,
+         "form. FAMamba then learns a soft spectral partition of the lookback "
+         "and gives each band its own selective recurrence, with complex poles "
+         "at that band's centre frequency and a discretization that applies "
+         "the step size to decay alone. Four benchmarks, four horizons and "
+         "five baselines share one budget."))
+    parts.append(para(document,
          f"**Results.** A real pole with lookback-length memory attenuates the "
          f"daily ETTh1 cycle by {f['etth1_daily_db']} dB, and a trained "
-         f"real-pole Mamba retains only a fraction of the true high-band energy. "
-         f"FAMamba reduces mean squared error by {f['gain_vs_mamba']} against "
-         f"that control and improves per-band spectral error in the high band.")
-    para(document,
+         f"real-pole Mamba emits only {f['hfrr_high_mamba']} of the high-band "
+         f"energy its target contains. FAMamba raises that to "
+         f"{f['hfrr_high_ours']}, and its error is {f['gain_vs_mamba']} than "
+         f"the control's over {f['cells_total']} dataset-horizon cells."))
+    parts.append(para(document,
          "**Conclusion.** The low-pass bias of selective state-space models is a "
          "property of their pole geometry, and correcting the geometry is more "
          "effective than decomposing the signal in front of an unchanged "
-         "recurrence.")
+         "recurrence."))
     para(document,
          "**Keywords:** time-series forecasting; state-space models; Mamba; "
          "spectral bias; seasonal decomposition; frequency response.",
          space_after=10)
+    return sum(len(paragraph.text.split()) for paragraph in parts)
 
 
 # --------------------------------------------------------------------------
@@ -431,12 +438,22 @@ def methodology(document, f: dict) -> None:
          "The decay rates are positive by construction, α = exp(a), and for "
          "branch k the pole angles are tied to that branch's band:")
     equation(document,
-             "ω_{k,n} = 2π · clip( c_k + δ_n s_k , 0, ½ ),    "
+             "ω_{k,n} = 2π · clip( c_k + δ_n s_k , ½c_k , min(2c_k, ½) ),    "
              "δ_n ∈ [−¼, ¼] learnable",
              int(eq("delta")))
     para(document,
          "so the N modes of a branch form a small resonator bank fanned across "
-         "the width of its band rather than a single tone. The discrete pole is "
+         "the width of its band rather than a single tone. The bound is stated "
+         "relative to the band centre rather than as a fixed interval because "
+         "a band near DC is wider than it is high: an absolute lower clip at "
+         "zero lets a mode settle exactly on zero frequency, and a mode at "
+         "zero frequency is a real pole. That would quietly reinstate the "
+         "behaviour the branch exists to avoid, and it would do so first in "
+         "the low-frequency bands that carry the seasonal cycles. Holding each "
+         "mode within an octave of its centre also keeps the bound "
+         "differentiable with respect to c_k, so a mode resting on it still "
+         "follows the band as the decomposition learns where the band belongs. "
+         "The discrete pole is "
          "then formed by equation ({d}), giving the state update".format(
              d=eq("decoupled")))
     equation(document,
@@ -568,15 +585,26 @@ def methodology(document, f: dict) -> None:
 
     document.add_heading("3.8 Baselines, metrics and training setup", level=2)
     para(document,
-         "Five baselines are reimplemented in the same harness and trained "
-         "under the same budget: DLinear as the linear decomposition reference, "
-         "Autoformer as the classical decomposition transformer, PatchTST and "
-         "iTransformer as strong transformers with different tokenisations, and "
-         "a vanilla real-pole Mamba forecaster. The last of these is the "
-         "control that matters: it is the same code path as FAMamba with "
-         "complex poles disabled, and it is given eight real modes per layer in "
-         "two layers against FAMamba's two complex modes in each of three "
-         "branches, so any gap cannot be attributed to starving the baseline.")
+         f"{f['n_baselines'].capitalize()} baselines are reimplemented in the "
+         f"same harness and trained under the same budget: {f['baseline_list']}. "
+         f"They span a linear decomposition reference, two transformers with "
+         f"different tokenisations, and a vanilla real-pole Mamba forecaster. "
+         f"The last of these is the control that matters: it is the same code "
+         f"path as FAMamba with complex poles disabled, and it is given eight "
+         f"real modes per layer in two layers against FAMamba's two complex "
+         f"modes in each of three branches, so any gap cannot be attributed to "
+         f"starving the baseline.")
+    para(document,
+         "Autoformer was implemented in the same harness and is reported in "
+         "the published-comparison table, but it is not in the main table. Its "
+         "decoder attends over the label and horizon tokens jointly, which at "
+         "a horizon of 720 cost roughly ten minutes per epoch on the CPU used "
+         "here, an order of magnitude more than any other model in the study. "
+         "Completing its sixteen cells would have consumed more of the budget "
+         "than the rest of the benchmark combined, and a column filled for "
+         "only some cells is worse than an absent one because it changes what "
+         "the remaining columns are averaged over. Its published numbers "
+         f"appear in Table {tab('published')} instead.")
     para(document,
          "Beyond mean squared error and mean absolute error we report two "
          "frequency-resolved diagnostics. Per-Band Spectral Error is the "
@@ -598,14 +626,17 @@ def methodology(document, f: dict) -> None:
          "high. These two diagnostics are what let us test the mechanism rather "
          "than only the outcome.")
     para(document,
-         f"All models are trained with Adam, an initial learning rate of 10⁻³, "
-         f"batch size 32 and early stopping on validation MSE. Seeds are fixed "
-         f"and Python, NumPy and PyTorch random states are all set. "
+         f"All models are trained with Adam, an initial learning rate of "
+         f"{f['learning_rate']} on a cosine schedule, batch size "
+         f"{f['batch_size']} and early stopping on validation MSE with "
+         f"patience {f['patience']}. Seeds are fixed and Python, NumPy and "
+         f"PyTorch random states are all set. "
          f"**The runs reported here were executed on a CPU** "
          f"({f['device']}), which constrains the budget: an epoch is capped at "
          f"{f['max_batches']} optimiser steps, training at "
-         f"{f['epoch_cap']} epochs with patience three, and the per-epoch "
-         f"validation pass at 32 batches. Every limit is applied identically to "
+         f"{f['epoch_cap']} epochs, and the per-epoch validation pass at "
+         f"{f['val_cap']} batches taken at a stride across the split rather "
+         f"than from its start. Every limit is applied identically to "
          f"every model, and every limit is recorded in each run's result file. "
          f"Test metrics are always computed over the complete test split and "
          f"are never capped. Section 5 discusses what this means for the "
@@ -641,9 +672,11 @@ def results(document, f: dict) -> None:
          f"{f['hfrr_high_mamba']}: it reproduces only a fraction of the energy "
          f"that is present in the signal, and its error in that band is of the "
          f"same order as the band's entire content. FAMamba reaches "
-         f"{f['pbse_high_ours']} and {f['hfrr_high_ours']} respectively, a "
-         f"reduction in high-band error of {f['pbse_high_reduction']}. "
-         f"Figure {fig('pbse')} shows the breakdown per dataset and band.")
+         f"{f['pbse_high_ours']} and {f['hfrr_high_ours']} respectively: its "
+         f"high-band error is {f['pbse_high_reduction']}, and it emits "
+         f"{f['hfrr_high_ratio']} times as much high-band energy as the "
+         f"control, closing {f['hfrr_high_recovered']}. Figure {fig('pbse')} "
+         f"shows the breakdown per dataset and band.")
     para(document,
          f"Before any of this was measured on trained models, the closed-form "
          f"analysis was checked against the implementation itself. Driving the "
@@ -675,10 +708,13 @@ def results(document, f: dict) -> None:
          f"every model on every dataset-horizon cell, and Figure {fig('main')} "
          f"plots the same data against horizon. Across the "
          f"{f['cells_total']} cells in which every model completed, FAMamba "
-         f"reduces MSE by {f['gain_vs_mamba']} relative to the real-pole Mamba "
-         f"control and by {f['gain_vs_best']} relative to "
-         f"{f['best_baseline']}, the strongest baseline in our runs. Its mean "
-         f"Friedman rank is {f['mean_rank_ours']} against "
+         f"averages an MSE of {f['mse_ours']}, against {f['mse_mamba']} for "
+         f"the real-pole Mamba control and {f['mse_best']} for "
+         f"{f['best_baseline']}, the strongest baseline in our runs. That is "
+         f"{f['gain_vs_mamba']} than the control and {f['gain_vs_best']} than "
+         f"the strongest baseline, and FAMamba takes the better value in "
+         f"{f['cells_won_vs_mamba']} of {f['cells_total']} cells against the "
+         f"control. Its mean Friedman rank is {f['mean_rank_ours']} against "
          f"{f['mean_rank_best_baseline']} for the best baseline.")
     para(document,
          "The comparison against the real-pole control is the one that isolates "
@@ -1036,7 +1072,7 @@ def build() -> Path:
     document = Document()
     setup_styles(document)
     title_block(document, TITLE, AUTHORS, AFFILIATION)
-    abstract(document, f)
+    abstract_words = abstract(document, f)
     introduction(document, f)
     related_work(document, f)
     methodology(document, f)
@@ -1054,6 +1090,8 @@ def build() -> Path:
     pending = facts_module.pending_keys(f)
     print(f"wrote {OUT}")
     print(f"  {words:,} words (cap 10,000){'  OVER CAP' if words > 10000 else ''}")
+    print(f"  {abstract_words} words in the abstract (cap 200)"
+          f"{'  OVER CAP' if abstract_words > 200 else ''}")
     print(f"  {N.total('eq')} equations, {N.total('table')} tables, "
           f"{N.total('figure')} figures, {len(REFERENCES)} references")
     if pending:

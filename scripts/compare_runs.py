@@ -14,6 +14,11 @@ from pathlib import Path
 
 RUNS = Path("results/runs")
 
+#: Metrics whose ideal value is 1 rather than 0. HFRR is the ratio of predicted
+#: to true energy in a band, so 0.23 means the model emitted 23% of the energy
+#: the signal actually has there; moving towards 1 is the improvement.
+TOWARDS_ONE = ("hfrr",)
+
 
 def load(name: str) -> dict:
     path = RUNS / f"{name}.json"
@@ -35,7 +40,11 @@ def main(argv: list[str] | None = None) -> int:
         left, right = a["test"].get(key), b["test"].get(key)
         if left is None or right is None:
             continue
-        mark = "  <-- worse" if left > right else ""
+        if key.startswith(TOWARDS_ONE):
+            better = abs(left - 1.0) < abs(right - 1.0)
+        else:
+            better = left < right
+        mark = "" if better else "  <-- worse"
         print(f"  {key:<14s} {left:>14.4f} {right:>14.4f} "
               f"{left - right:>+8.4f}{mark}")
 

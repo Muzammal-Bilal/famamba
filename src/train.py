@@ -11,6 +11,7 @@ stopped.
 from __future__ import annotations
 
 import json
+import math
 import os
 import platform
 import random
@@ -78,12 +79,20 @@ def evaluate(
     ``max_batches`` is only ever used for the per-epoch validation pass, where
     the number is a model-selection signal rather than a reported result. Test
     metrics are always computed over the complete split.
+
+    When the cap bites, batches are taken at a stride rather than from the
+    front. Validation windows are in chronological order, so a prefix would
+    select on a few weeks of one season; a stride spans the whole split.
     """
     model.eval()
+    stride = 1
+    if max_batches is not None and len(loader) > max_batches:
+        stride = math.ceil(len(loader) / max_batches)
+
     preds, trues = [], []
     for index, (x, y) in enumerate(loader):
-        if max_batches is not None and index >= max_batches:
-            break
+        if index % stride:
+            continue
         x = x.to(device, non_blocking=True)
         out = model(x).float().cpu()
         preds.append(out)

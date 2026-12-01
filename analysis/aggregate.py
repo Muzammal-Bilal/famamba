@@ -83,11 +83,37 @@ def load_runs(runs_dir: Path = RUNS_DIR) -> pd.DataFrame:
     return frame
 
 
-def main_runs(frame: pd.DataFrame) -> pd.DataFrame:
-    """Only the benchmark runs, excluding ablation variants."""
+def main_runs(frame: pd.DataFrame, require_full_coverage: bool = True) -> pd.DataFrame:
+    """Only the benchmark runs, excluding ablation variants.
+
+    A model present in some cells but not others is dropped rather than left
+    with holes. The headline table is read column-wise and the rank statistics
+    need complete blocks, so a half-filled column would either shrink the table
+    to the cells that model reached or quietly change what the averages in the
+    other columns are averaged over.
+
+    The rule only engages once some model has covered the whole intended grid.
+    Before that the benchmark is simply still running, and dropping whichever
+    models happen to be behind would empty the table rather than tidy it.
+    """
     if frame.empty:
         return frame
-    return frame[~frame["is_ablation"]].copy()
+    runs = frame[~frame["is_ablation"]].copy()
+    if not require_full_coverage or runs.empty:
+        return runs
+
+    target = len(DATASET_ORDER) * len(HORIZONS)
+    cells = runs.groupby("model")[["dataset", "pred_len"]].apply(
+        lambda block: len(block.drop_duplicates()))
+    if int(cells.max()) < target:
+        return runs
+
+    partial = sorted(cells[cells < target].index)
+    if partial:
+        covered = ", ".join(f"{m} ({cells[m]}/{target})" for m in partial)
+        print(f"  excluded from the main table for partial coverage: {covered}")
+        runs = runs[~runs["model"].isin(partial)].copy()
+    return runs
 
 
 def aggregate_seeds(frame: pd.DataFrame, metrics=("mse", "mae")) -> pd.DataFrame:

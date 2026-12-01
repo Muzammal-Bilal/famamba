@@ -5,20 +5,28 @@
 # three limits are applied -- identically to every model, so between-model
 # comparisons are unaffected:
 #
-#   train.epochs=12          maximum epochs
-#   train.patience=3         early stopping on validation MSE
-#   train.max_batches=30     optimiser steps per epoch (an epoch is a
-#                            fixed-size sample of the training split)
-#   eval.val_max_batches=48  cap on the per-epoch validation pass, which is a
-#                            model-selection signal only
+#   train.epochs=15           maximum epochs
+#   train.patience=4          early stopping on validation MSE
+#   train.max_batches=150     optimiser steps per epoch (an epoch is a
+#                             fixed-size sample of the training split)
+#   eval.val_max_batches=120  cap on the per-epoch validation pass, which is a
+#                             model-selection signal only. Batches are taken at
+#                             a stride, so the sample spans the whole split
+#                             rather than its first few weeks.
 #
 # Test metrics are always computed over the complete test split, never capped.
 # Every limit above is recorded in each run's result JSON.
 #
+# The step cap matters more than it looks. At an earlier setting of 30 steps per
+# epoch, no sequence model had converged and the ranking was an artefact of
+# which model happened to make fast early progress. At 150 steps the baselines
+# reach, and then pass, their best validation epoch, so early stopping is
+# selecting a converged model rather than truncating one.
+#
 # Pass these flags to reproduce the committed results:
 #
-#   --set train.epochs=12 --set train.patience=3 \
-#   --set train.max_batches=30 --set eval.val_max_batches=48
+#   --set train.epochs=15 --set train.patience=4 \
+#   --set train.max_batches=150 --set eval.val_max_batches=120
 #
 # On a GPU, drop all four flags to run the standard full protocol
 # (30 epochs, patience 5, complete passes). notebooks/kaggle_runner.ipynb does
