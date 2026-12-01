@@ -217,7 +217,10 @@ def train_one_run(
             print(
                 f"[{name}] epoch {epoch + 1}/{epochs} "
                 f"train={running / max(n_batches, 1):.4f} "
-                f"val_mse={val_metrics['mse']:.4f} ({train_time:.1f}s)"
+                f"val_mse={val_metrics['mse']:.4f} ({train_time:.1f}s)",
+                # A run lasting tens of minutes is unobservable if its progress
+                # sits in a block buffer until the process exits.
+                flush=True,
             )
 
         if val_metrics["mse"] < best_val - 1e-6:
@@ -229,7 +232,7 @@ def train_one_run(
             epochs_without_gain += 1
             if epochs_without_gain >= patience:
                 if verbose:
-                    print(f"[{name}] early stop at epoch {epoch + 1}")
+                    print(f"[{name}] early stop at epoch {epoch + 1}", flush=True)
                 break
 
     if best_state is not None:
@@ -288,7 +291,8 @@ def train_one_run(
     if verbose:
         print(
             f"[done] {name}: test_mse={test_metrics['mse']:.4f} "
-            f"test_mae={test_metrics['mae']:.4f} ({record['train_seconds']:.0f}s)"
+            f"test_mae={test_metrics['mae']:.4f} ({record['train_seconds']:.0f}s)",
+            flush=True,
         )
     return record
 

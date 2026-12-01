@@ -39,6 +39,15 @@
 # Each ablation row is therefore compared only against a reference trained
 # identically, and no ablation number is comparable with the main table.
 #
+# Threading. Runs were launched with OMP_NUM_THREADS=1, one process per
+# physical core, rather than letting each process take the whole machine.
+# These models are small -- the complete FAMamba is 55k parameters -- so
+# intra-op parallelism wins nothing and the threads only contend. Measured on
+# the machine above with four runs in flight, one step of FAMamba on ETTh1
+# took 1,994 ms single-threaded against 4,260 ms with four threads and 7,482 ms
+# with eight: more threads were monotonically slower. This affects wall-clock
+# only and changes no reported number.
+#
 # On a GPU, drop all four flags to run the standard full protocol
 # (30 epochs, patience 5, complete passes). notebooks/kaggle_runner.ipynb does
 # exactly that.
