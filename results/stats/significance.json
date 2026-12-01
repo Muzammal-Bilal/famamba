@@ -1,0 +1,74 @@
+{
+  "wilcoxon": [
+    {
+      "baseline": "DLinear",
+      "cells": 11,
+      "wins": 2,
+      "losses": 9,
+      "mean_relative_gain": -0.06685042650654636,
+      "wilcoxon_W": 6.0,
+      "p_value": 0.013671875,
+      "rank_biserial": -0.8181818181818182,
+      "significant_at_0.05": true
+    },
+    {
+      "baseline": "iTransformer",
+      "cells": 11,
+      "wins": 0,
+      "losses": 11,
+      "mean_relative_gain": -0.09583082244147055,
+      "wilcoxon_W": 0.0,
+      "p_value": 0.0009765625,
+      "rank_biserial": -1.0,
+      "significant_at_0.05": true
+    },
+    {
+      "baseline": "Mamba (real poles)",
+      "cells": 11,
+      "wins": 5,
+      "losses": 6,
+      "mean_relative_gain": 0.012050736570101127,
+      "wilcoxon_W": 29.0,
+      "p_value": 0.7646484375,
+      "rank_biserial": 0.12121212121212122,
+      "significant_at_0.05": false
+    }
+  ],
+  "friedman_nemenyi": {
+    "metric": "mse_mean",
+    "n_cells": 11,
+    "n_models": 4,
+    "friedman_chi2": 19.799999999999983,
+    "friedman_p": 0.00018673656040772962,
+    "critical_difference": 1.41418795630481,
+    "mean_ranks": {
+      "DLinear": 1.7272727272727273,
+      "iTransformer": 1.5454545454545454,
+      "Mamba (real poles)": 3.3636363636363638,
+      "FAMamba (ours)": 3.3636363636363638
+    },
+    "distinguishable_pairs": [
+      [
+        "DLinear",
+        "Mamba (real poles)",
+        1.6363636363636365
+      ],
+      [
+        "DLinear",
+        "FAMamba (ours)",
+        1.6363636363636365
+      ],
+      [
+        "iTransformer",
+        "Mamba (real poles)",
+        1.8181818181818183
+      ],
+      [
+        "iTransformer",
+        "FAMamba (ours)",
+        1.8181818181818183
+      ]
+    ]
+  },
+  "seed_variability": []
+}

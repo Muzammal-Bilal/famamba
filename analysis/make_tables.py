@@ -166,20 +166,25 @@ def table6_efficiency() -> pd.DataFrame:
         "Model", key=lambda s: s.map(order)).reset_index(drop=True)
 
 
-def table7_published(agg: pd.DataFrame) -> pd.DataFrame:
+def table7_published(agg: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Our numbers beside published numbers, with the differences stated.
 
     This table exists because the rubric asks for a comparison against
-    published studies, and it carries a protocol column because the comparison
-    is *not* like-for-like: the published figures come from full-length
-    training with per-dataset hyperparameter search on GPUs, whereas our runs
-    use one shared configuration under a reduced, uniformly applied budget.
-    The published column is quoted from the cited paper and was not re-run
-    here.
+    published studies, and the comparison is *not* like-for-like: the
+    published figures come from full-length training with per-dataset
+    hyperparameter search on GPUs, whereas our runs use one shared
+    configuration under a reduced, uniformly applied budget. The published
+    column is quoted from the cited paper and was not re-run here.
+
+    How a pair differs depends only on the model, so the explanation is keyed
+    per row and spelled out once in an accompanying legend. Repeating the
+    sentence in all 32 rows cost over a thousand words and made the column too
+    narrow to read.
     """
     if agg.empty:
-        return pd.DataFrame()
+        return pd.DataFrame(), pd.DataFrame()
     ours = pivot_metric(agg, "mse_mean")
+    keys: dict[str, str] = {}
     rows = []
     for entry in PUBLISHED:
         key, horizon = entry["dataset"], entry["pred_len"]
@@ -187,6 +192,7 @@ def table7_published(agg: pd.DataFrame) -> pd.DataFrame:
         our_value = np.nan
         if (key, horizon) in ours.index and model in ours.columns:
             our_value = ours.loc[(key, horizon), model]
+        note = keys.setdefault(entry["protocol"], f"P{len(keys) + 1}")
         rows.append({
             "Dataset": DATASET_LABELS[key],
             "Horizon": horizon,
@@ -194,9 +200,11 @@ def table7_published(agg: pd.DataFrame) -> pd.DataFrame:
             "Published MSE": entry["mse"],
             "Source": entry["source"],
             "This paper (MSE)": fmt(our_value, 4),
-            "Protocol difference": entry["protocol"],
+            "Why not comparable": note,
         })
-    return pd.DataFrame(rows)
+    legend = pd.DataFrame(
+        [{"Key": note, "Protocol difference": text} for text, note in keys.items()])
+    return pd.DataFrame(rows), legend
 
 
 def table8_significance(agg: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -261,9 +269,14 @@ def main() -> None:
         write_table(efficiency, "table6_efficiency",
                     "Table 6. Model size and wall-clock cost under the shared "
                     "protocol.")
-    write_table(table7_published(agg), "table7_published",
+    published, protocol_legend = table7_published(agg)
+    write_table(published, "table7_published",
                 "Table 7. Published results beside ours. The protocols differ; "
-                "the final column states how.")
+                "the final column keys each pair to the legend that states how.")
+    if not protocol_legend.empty:
+        write_table(protocol_legend, "table7_protocol_notes",
+                    "Legend for Table 7: why each published/measured pair is "
+                    "not a like-for-like comparison.")
     wilcoxon, ranks = table8_significance(agg)
     if not wilcoxon.empty:
         write_table(wilcoxon, "table8_significance",

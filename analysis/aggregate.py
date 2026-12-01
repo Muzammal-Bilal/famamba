@@ -39,6 +39,16 @@ DATASET_LABELS = {
 HORIZONS = [96, 192, 336, 720]
 BAND_NAMES = ["trend", "low", "mid", "high"]
 
+#: Baselines kept out of the headline table, with the reason the paper gives.
+#: These are named rather than inferred from how much of the grid they cover,
+#: because a coverage rule cannot tell a baseline we chose not to run from one
+#: whose runs are still in flight, and it fires the moment the cheapest model
+#: finishes -- which would silently reduce the table to that one model.
+EXCLUDED_FROM_MAIN = {
+    "autoformer": "628 s/epoch at H=720 on the available CPU, ~15 h for the grid",
+    "patchtst": "2,603 s/epoch on Electricity's 321 channel-independent series",
+}
+
 
 def load_runs(runs_dir: Path = RUNS_DIR) -> pd.DataFrame:
     """Flatten every run record into one row per run."""
@@ -86,15 +96,11 @@ def load_runs(runs_dir: Path = RUNS_DIR) -> pd.DataFrame:
 def main_runs(frame: pd.DataFrame, require_full_coverage: bool = True) -> pd.DataFrame:
     """Only the benchmark runs, excluding ablation variants.
 
-    A model present in some cells but not others is dropped rather than left
-    with holes. The headline table is read column-wise and the rank statistics
-    need complete blocks, so a half-filled column would either shrink the table
-    to the cells that model reached or quietly change what the averages in the
-    other columns are averaged over.
-
-    The rule only engages once some model has covered the whole intended grid.
-    Before that the benchmark is simply still running, and dropping whichever
-    models happen to be behind would empty the table rather than tidy it.
+    The headline table is read column-wise and the rank statistics need
+    complete blocks, so the models it compares are the ones listed in
+    :data:`MODEL_ORDER` minus :data:`EXCLUDED_FROM_MAIN`. Whether a run
+    finished has no bearing on whether its model belongs in the table; a
+    column that is still filling in is reported as incomplete, not dropped.
     """
     if frame.empty:
         return frame
@@ -102,17 +108,19 @@ def main_runs(frame: pd.DataFrame, require_full_coverage: bool = True) -> pd.Dat
     if not require_full_coverage or runs.empty:
         return runs
 
+    dropped = sorted(set(runs["model"]) & set(EXCLUDED_FROM_MAIN))
+    if dropped:
+        why = "; ".join(f"{m} ({EXCLUDED_FROM_MAIN[m]})" for m in dropped)
+        print(f"  reported from published numbers rather than rerun: {why}")
+        runs = runs[~runs["model"].isin(dropped)].copy()
+
     target = len(DATASET_ORDER) * len(HORIZONS)
     cells = runs.groupby("model")[["dataset", "pred_len"]].apply(
         lambda block: len(block.drop_duplicates()))
-    if int(cells.max()) < target:
-        return runs
-
-    partial = sorted(cells[cells < target].index)
-    if partial:
-        covered = ", ".join(f"{m} ({cells[m]}/{target})" for m in partial)
-        print(f"  excluded from the main table for partial coverage: {covered}")
-        runs = runs[~runs["model"].isin(partial)].copy()
+    short = sorted(cells[cells < target].index)
+    if short:
+        covered = ", ".join(f"{m} ({cells[m]}/{target})" for m in short)
+        print(f"  WARNING: main table is still incomplete: {covered}")
     return runs
 
 
@@ -150,7 +158,8 @@ def coverage(frame: pd.DataFrame) -> str:
         return "no runs found"
     main = main_runs(frame)
     cells = main.groupby(["dataset", "model", "pred_len"]).ngroups
-    expected = len(DATASET_ORDER) * len(MODEL_ORDER) * len(HORIZONS)
+    compared = [m for m in MODEL_ORDER if m not in EXCLUDED_FROM_MAIN]
+    expected = len(DATASET_ORDER) * len(compared) * len(HORIZONS)
     ablations = int(frame["is_ablation"].sum())
     return (f"{len(main)} benchmark runs covering {cells}/{expected} cells, "
             f"{ablations} ablation runs")

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pandas as pd
 from docx import Document
 from docx.shared import Inches
 
@@ -659,6 +660,21 @@ def methodology(document, f: dict) -> None:
 
 
 # --------------------------------------------------------------------------
+def protocol_legend(document) -> None:
+    """Spell out, once each, the protocol keys used in the published-results table.
+
+    The keys depend only on the model, so carrying the full sentence in every
+    row would repeat four explanations eight times apiece.
+    """
+    path = TABLES / "table7_protocol_notes.csv"
+    if not path.exists():
+        return
+    notes = pd.read_csv(path)
+    for _, row in notes.iterrows():
+        para(document, f"**{row['Key']}.** {row['Protocol difference']}",
+             size=7.5, space_after=2)
+
+
 def results(document, f: dict) -> None:
     document.add_heading("4. Results", level=1)
 
@@ -750,9 +766,10 @@ def results(document, f: dict) -> None:
          f"FAMamba number rather than as evidence about any model's merit.")
     csv_table(document, TABLES / "table7_published.csv",
               f"Table {tab('published')}. Published results beside ours. The "
-              f"final column states why each pair is not directly comparable. "
-              f"Published values are quoted from the cited source and were not "
-              f"re-run here.", font_size=6.3)
+              f"final column keys each pair to the legend below, which states "
+              f"why it is not directly comparable. Published values are quoted "
+              f"from the cited source and were not re-run here.", font_size=6.3)
+    protocol_legend(document)
 
     document.add_heading("4.4 Ablations", level=2)
     para(document,
@@ -967,64 +984,54 @@ def conclusion(document, f: dict) -> None:
 def ethics(document) -> None:
     document.add_heading("Ethical Considerations", level=1)
     para(document,
-         "This study uses four public, widely redistributed benchmark datasets "
-         "and introduces no new data collection. The ETT datasets record "
-         "electrical-transformer telemetry, the Weather dataset records "
-         "meteorological instrument readings, and neither contains personal "
-         "information. The Electricity dataset records consumption for 321 "
-         "anonymised clients; although the identifiers are anonymous, "
-         "household-level consumption traces are in principle capable of "
-         "revealing occupancy patterns and daily routine. We use the dataset "
-         "only in its already-anonymised, already-public aggregated form, we "
-         "make no attempt at re-identification, and we publish no derived "
-         "artefact from which an individual client's trace could be "
+         "This study uses four public benchmark datasets and collects no new "
+         "data. The ETT and Weather datasets record transformer telemetry and "
+         "meteorological instrument readings, neither of which is personal "
+         "information. Electricity records consumption for 321 anonymised "
+         "clients, and consumption traces can in principle reveal occupancy "
+         "and daily routine even without identifiers. We use the data only in "
+         "its already-anonymised public form, attempt no re-identification, "
+         "and publish no artefact from which an individual trace could be "
          "reconstructed.")
     para(document,
-         "Forecasting models of this kind inform decisions in energy and "
-         "infrastructure planning, where errors are not symmetric in their "
-         "consequences: under-forecasting demand and over-forecasting it fail "
-         "in different ways and harm different people. The metrics reported "
-         "here are symmetric and should not be read as capturing operational "
-         "risk. We also note that improved forecasting accuracy can be used to "
-         "optimise systems in ways that shift cost onto consumers rather than "
-         "reduce it, and that this is a question of deployment governance "
-         "rather than of model design.")
+         "Forecasts of this kind inform energy and infrastructure planning, "
+         "where errors are not symmetric: under- and over-forecasting demand "
+         "fail in different ways and harm different people. The metrics here "
+         "are symmetric and do not capture operational risk. Better accuracy "
+         "can also be used to shift cost onto consumers rather than reduce it, "
+         "which is a question of deployment governance rather than of model "
+         "design.")
     para(document,
-         "On research conduct: all numerical results in this paper were "
-         "produced by the code in the accompanying repository and are recorded "
-         "in committed result files. No result is simulated, estimated or "
-         "extrapolated. Where numbers from other publications appear, they are "
-         "quoted from the cited source, are clearly labelled as such, and are "
-         "accompanied by a statement of the protocol differences that make them "
-         "not directly comparable with ours. The reduced compute budget under "
-         "which our experiments ran is stated in the methodology, in the "
-         "limitations, and in the repository, rather than left for a reader to "
-         "infer.")
+         "On research conduct: every number in this paper was produced by the "
+         "code in the accompanying repository and is recorded in a committed "
+         "result file. No result is simulated, estimated or extrapolated. "
+         "Numbers from other publications are quoted from the cited source, "
+         "labelled as such, and accompanied by the protocol differences that "
+         "make them not directly comparable with ours. The reduced compute "
+         "budget is stated in the methodology, in the limitations and in the "
+         "repository rather than left for a reader to infer.")
     para(document,
-         "Training for this paper consumed a few CPU-hours in total and its "
-         "carbon cost is correspondingly small; we note that this is a "
-         "consequence of the reduced protocol rather than a virtue of the "
-         "method, although the model's parameter count is genuinely small.")
+         "Training consumed a few CPU-hours in total, so its carbon cost is "
+         "small; that follows from the reduced protocol rather than from any "
+         "virtue of the method, though the parameter count is genuinely low.")
 
 
 def availability(document, f: dict) -> None:
     document.add_heading("Code and Data Availability", level=1)
     para(document,
          f"All code, configurations, result files, figures and tables are "
-         f"available at **{REPO_URL}** under the MIT licence. The repository "
-         f"contains the complete pipeline: there is no step in this paper that "
-         f"is performed outside it.")
+         f"available at **{REPO_URL}** under the MIT licence. No step in this "
+         f"paper is performed outside that repository.")
     para(document, "**Datasets.** All four are public and are downloaded by a "
                    "script in the repository:")
     for key, info in DATASET_FACTS.items():
         bullet(document, f"**{key}** — {info['url']} ({info['licence']})")
     para(document,
          "**Requirements.** Python 3.10 or later with PyTorch, NumPy, pandas, "
-         "SciPy, scikit-learn, matplotlib, PyYAML and huggingface-hub; the "
-         "exact versions are pinned in requirements.txt and an equivalent conda "
-         "specification is in environment.yml. The selective scan is "
-         "implemented in plain PyTorch, so no mamba-ssm, causal-conv1d or "
-         "Triton installation is needed and the code runs on CPU.")
+         "SciPy, scikit-learn, matplotlib, PyYAML and huggingface-hub, pinned "
+         "in requirements.txt with an equivalent environment.yml. The "
+         "selective scan is plain PyTorch, so no mamba-ssm, causal-conv1d or "
+         "Triton build is needed and the code runs on CPU.")
     para(document, "**Key scripts.**")
     for name, purpose in [
         ("src/layers/brs6.py", "the Band-Resonant Selective SSM, Equations "

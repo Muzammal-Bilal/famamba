@@ -1,4 +1,4 @@
-**Reference list (25 entries, cap 25).**
+**Reference list (25 entries).**
 
 | n | key | reference |
 | --- | --- | --- |
