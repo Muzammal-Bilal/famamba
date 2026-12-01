@@ -1,0 +1,193 @@
+{
+  "M1_memory_bandwidth_coupling": {
+    "rows": [
+      {
+        "delta_alpha": 0.5,
+        "pole_radius": 0.6065306597126334,
+        "memory_samples": 2.0,
+        "cutoff_rad_per_sample": 0.5107583760148544,
+        "shortest_period_passed": 12.301678449609707,
+        "tau_times_cutoff": 1.0215167520297088
+      },
+      {
+        "delta_alpha": 0.2,
+        "pole_radius": 0.8187307530779818,
+        "memory_samples": 4.999999999999999,
+        "cutoff_rad_per_sample": 0.20067002529880615,
+        "shortest_period_passed": 31.311030622653572,
+        "tau_times_cutoff": 1.0033501264940305
+      },
+      {
+        "delta_alpha": 0.1,
+        "pole_radius": 0.9048374180359595,
+        "memory_samples": 9.999999999999995,
+        "cutoff_rad_per_sample": 0.10008343769635826,
+        "shortest_period_passed": 62.77947132713461,
+        "tau_times_cutoff": 1.0008343769635821
+      },
+      {
+        "delta_alpha": 0.05,
+        "pole_radius": 0.951229424500714,
+        "memory_samples": 20.0,
+        "cutoff_rad_per_sample": 0.05001041992340517,
+        "shortest_period_passed": 125.63752347616298,
+        "tau_times_cutoff": 1.0002083984681034
+      },
+      {
+        "delta_alpha": 0.02,
+        "pole_radius": 0.9801986733067553,
+        "memory_samples": 49.99999999999988,
+        "cutoff_rad_per_sample": 0.020000666700003198,
+        "shortest_period_passed": 314.1487932089075,
+        "tau_times_cutoff": 1.0000333350001576
+      },
+      {
+        "delta_alpha": 0.01,
+        "pole_radius": 0.9900498337491681,
+        "memory_samples": 100.00000000000054,
+        "cutoff_rad_per_sample": 0.010000083334372254,
+        "shortest_period_passed": 628.3132947085593,
+        "tau_times_cutoff": 1.0000083334372307
+      },
+      {
+        "delta_alpha": 0.005,
+        "pole_radius": 0.9950124791926823,
+        "memory_samples": 200.00000000000028,
+        "cutoff_rad_per_sample": 0.0050000104167005855,
+        "shortest_period_passed": 1256.6344434389687,
+        "tau_times_cutoff": 1.0000020833401184
+      }
+    ],
+    "product_mean": 1.0037076293904188,
+    "product_relative_spread": 0.00732818892027131
+  },
+  "M2_seasonal_attenuation": {
+    "pole_radius": 0.9896373989149966,
+    "memory_samples": 95.99999999999957,
+    "cutoff_rad_per_sample": 0.01041676085800308,
+    "seasons": {
+      "daily (ETTh1, 24 steps)": {
+        "period_samples": 24,
+        "theta_rad_per_sample": 0.2617993877991494,
+        "gain_relative_to_dc": 0.03987104260993576,
+        "attenuation_db": -27.986848151652254
+      },
+      "half-daily (ETTh1, 12 steps)": {
+        "period_samples": 12,
+        "theta_rad_per_sample": 0.5235987755982988,
+        "gain_relative_to_dc": 0.020119472345930884,
+        "attenuation_db": -33.92766826581672
+      },
+      "daily (ETTm1, 96 steps)": {
+        "period_samples": 96,
+        "theta_rad_per_sample": 0.06544984694978735,
+        "gain_relative_to_dc": 0.15720478279679592,
+        "attenuation_db": -16.07068490248963
+      },
+      "daily (Weather, 144 steps)": {
+        "period_samples": 144,
+        "theta_rad_per_sample": 0.04363323129985824,
+        "gain_relative_to_dc": 0.23222541779278533,
+        "attenuation_db": -12.681804942335555
+      }
+    }
+  },
+  "M3_resonance_drift": {
+    "target_rad_per_sample": 0.2617993950843811,
+    "decoupled": {
+      "peaks": [
+        {
+          "delta": 0.005,
+          "peak_rad_per_sample": 0.26182109117507935
+        },
+        {
+          "delta": 0.01,
+          "peak_rad_per_sample": 0.26182109117507935
+        },
+        {
+          "delta": 0.02,
+          "peak_rad_per_sample": 0.26182109117507935
+        },
+        {
+          "delta": 0.05,
+          "peak_rad_per_sample": 0.26182109117507935
+        },
+        {
+          "delta": 0.1,
+          "peak_rad_per_sample": 0.26182109117507935
+        },
+        {
+          "delta": 0.2,
+          "peak_rad_per_sample": 0.26182109117507935
+        }
+      ],
+      "peak_spread_rad": 0.0,
+      "mean_relative_error": 8.287295962333784e-05
+    },
+    "entangled": {
+      "peaks": [
+        {
+          "delta": 0.005,
+          "peak_rad_per_sample": 0.0010000000474974513
+        },
+        {
+          "delta": 0.01,
+          "peak_rad_per_sample": 0.002534241881221533
+        },
+        {
+          "delta": 0.02,
+          "peak_rad_per_sample": 0.005602725315839052
+        },
+        {
+          "delta": 0.05,
+          "peak_rad_per_sample": 0.01327393390238285
+        },
+        {
+          "delta": 0.1,
+          "peak_rad_per_sample": 0.025547867640852928
+        },
+        {
+          "delta": 0.2,
+          "peak_rad_per_sample": 0.05162997543811798
+        }
+      ],
+      "peak_spread_rad": 0.05062997539062053,
+      "mean_relative_error": 0.9365998380847971
+    }
+  },
+  "M4_analytic_vs_implementation": {
+    "real_pole": {
+      "pearson_r": 0.9999999999999466
+    },
+    "complex_decoupled": {
+      "pearson_r": 0.9963632476351705
+    }
+  },
+  "M5_dataset_band_energy": {
+    "etth1": {
+      "trend": 0.8638262637092057,
+      "low": 0.09449506743850518,
+      "mid": 0.026171364710965633,
+      "high": 0.01550747828017743
+    },
+    "ettm1": {
+      "trend": 0.9641773402707167,
+      "low": 0.02064356143398173,
+      "mid": 0.008229474337299198,
+      "high": 0.006949536885019019
+    },
+    "weather": {
+      "trend": 0.8726031457172582,
+      "low": 0.04989989775648411,
+      "mid": 0.03968696031424919,
+      "high": 0.03781003204920304
+    },
+    "electricity": {
+      "trend": 0.8001805357504512,
+      "low": 0.15052214291149196,
+      "mid": 0.035419007122612506,
+      "high": 0.01387829540022935
+    }
+  },
+  "lookback": 96
+}

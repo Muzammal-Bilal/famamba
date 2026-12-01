@@ -1,0 +1,27 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Datasets are downloaded on demand; never commit them.
+dataset/
+data/
+*.csv
+!results/**/*.csv
+# The generated tables are the paper's evidence; they are committed so a
+# reader can diff them against their own rerun.
+!tables/*.csv
+
+# Model checkpoints are large and regenerable.
+checkpoints/
+*.pth
+*.pt
+
+# Training console output; the result JSONs carry everything that is reported.
+logs/
+
+.venv/
+venv/
+.env
+.DS_Store

@@ -1,0 +1,303 @@
+"""Every number the manuscript quotes, computed from the run artefacts.
+
+The prose in ``build_manuscript.py`` contains no hard-coded experimental
+numbers. It interpolates from the dictionary this module returns, so a claim
+in the text cannot drift away from the results directory, and a claim with no
+supporting run renders as a visible ``[pending]`` marker rather than as a
+plausible-looking figure.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from analysis import stats as stats_module
+from analysis.aggregate import (DATASET_LABELS, MODEL_LABELS, ROOT,
+                                aggregate_seeds, improvement_over, load_runs,
+                                main_runs, pivot_metric, rank_models)
+
+PENDING = "[pending: run not yet complete]"
+
+
+class Facts(dict):
+    """A fact table where an absent key is pending rather than an error.
+
+    Some facts only exist once a particular run finishes, and a half-finished
+    results directory should still produce a readable draft with the gaps
+    visible. Raising ``KeyError`` mid-build would instead leave no document at
+    all, which makes it harder to see what is missing.
+    """
+
+    def __missing__(self, key: str) -> str:
+        return PENDING
+
+
+def _pct(value: float | None, places: int = 1) -> str:
+    return PENDING if value is None else f"{100 * value:.{places}f}%"
+
+
+def _num(value, places: int = 3) -> str:
+    if value is None or (isinstance(value, float) and not np.isfinite(value)):
+        return PENDING
+    return f"{value:.{places}f}"
+
+
+def theory_facts() -> dict:
+    """Numbers from the closed-form analysis in analysis/theory.py."""
+    path = ROOT / "results" / "theory" / "theory.json"
+    if not path.exists():
+        return {k: PENDING for k in
+                ["tau_cutoff_product", "tau_cutoff_spread", "etth1_daily_db",
+                 "ettm1_daily_db", "weather_daily_db", "drift_entangled",
+                 "drift_decoupled", "analytic_r_real", "analytic_r_complex",
+                 "high_band_share_weather", "high_band_share_etth1"]}
+    payload = json.loads(path.read_text())
+    m1, m2, m3 = (payload["M1_memory_bandwidth_coupling"],
+                  payload["M2_seasonal_attenuation"],
+                  payload["M3_resonance_drift"])
+    m4, m5 = payload["M4_analytic_vs_implementation"], payload["M5_dataset_band_energy"]
+    seasons = m2["seasons"]
+    return {
+        "tau_cutoff_product": f"{m1['product_mean']:.3f}",
+        "tau_cutoff_spread": f"{m1['product_relative_spread']:.2%}",
+        "etth1_daily_db": f"{seasons['daily (ETTh1, 24 steps)']['attenuation_db']:.1f}",
+        "etth1_halfdaily_db":
+            f"{seasons['half-daily (ETTh1, 12 steps)']['attenuation_db']:.1f}",
+        "ettm1_daily_db": f"{seasons['daily (ETTm1, 96 steps)']['attenuation_db']:.1f}",
+        "weather_daily_db": f"{seasons['daily (Weather, 144 steps)']['attenuation_db']:.1f}",
+        "etth1_daily_gain": f"{seasons['daily (ETTh1, 24 steps)']['gain_relative_to_dc']:.4f}",
+        "drift_entangled": f"{m3['entangled']['mean_relative_error']:.1%}",
+        "drift_decoupled": f"{m3['decoupled']['mean_relative_error']:.2%}",
+        "analytic_r_real": f"{m4['real_pole']['pearson_r']:.4f}",
+        "analytic_r_complex": f"{m4['complex_decoupled']['pearson_r']:.4f}",
+        "high_band_share_weather": f"{m5.get('weather', {}).get('high', 0):.1%}",
+        "high_band_share_etth1": f"{m5.get('etth1', {}).get('high', 0):.1%}",
+        "trend_band_share_etth1": f"{m5.get('etth1', {}).get('trend', 0):.1%}",
+    }
+
+
+def protocol_facts(frame: pd.DataFrame) -> dict:
+    """What budget the runs actually used, read back from the records."""
+    if frame.empty:
+        return {"max_batches": PENDING, "epoch_cap": PENDING, "device": PENDING,
+                "total_runs": "0", "batches_per_epoch": PENDING}
+    main = main_runs(frame)
+    caps = main["max_batches"].dropna().unique()
+    return {
+        "total_runs": str(len(main)),
+        "total_all_runs": str(len(frame)),
+        "max_batches": str(int(caps[0])) if len(caps) == 1 else "varied",
+        "batches_per_epoch": str(int(main["batches_per_epoch"].median())),
+        "epoch_cap": str(int(main["epochs_run"].max())),
+        "mean_epochs_run": f"{main['epochs_run'].mean():.1f}",
+        "device": main["device"].mode().iloc[0] if not main.empty else PENDING,
+        "total_gpu_hours": f"{main['train_seconds'].sum() / 3600:.1f}",
+    }
+
+
+def results_facts(agg: pd.DataFrame) -> dict:
+    """Headline accuracy claims, all derived from the aggregated table."""
+    if agg.empty:
+        return {k: PENDING for k in
+                ["best_baseline", "gain_vs_best", "gain_vs_mamba", "cells_won",
+                 "cells_total", "mean_rank_ours", "mean_rank_best_baseline"]}
+
+    table = pivot_metric(agg, "mse_mean").dropna(axis=0, how="any")
+    facts: dict[str, str] = {"cells_total": str(len(table))}
+
+    if table.empty or "famamba" not in table.columns:
+        return {**facts, **{k: PENDING for k in
+                            ["best_baseline", "gain_vs_best", "gain_vs_mamba",
+                             "cells_won", "mean_rank_ours"]}}
+
+    baselines = [c for c in table.columns if c != "famamba"]
+    means = {c: table[c].mean() for c in baselines}
+    best = min(means, key=means.get) if means else None
+
+    for key, model in [("best", best), ("mamba", "vanilla_mamba")]:
+        if model and model in table.columns:
+            gain = improvement_over(agg, model)
+            facts[f"gain_vs_{key}"] = _pct(gain.get("mean_relative_gain"))
+            facts[f"cells_won_vs_{key}"] = str(gain.get("cells_won", 0))
+        else:
+            facts[f"gain_vs_{key}"] = PENDING
+            facts[f"cells_won_vs_{key}"] = PENDING
+
+    facts["best_baseline"] = MODEL_LABELS.get(best, PENDING)
+    ranks = rank_models(agg)
+    if not ranks.empty:
+        lookup = dict(zip(ranks["model"], ranks["mean_rank"]))
+        facts["mean_rank_ours"] = _num(lookup.get("famamba"), 2)
+        others = {k: v for k, v in lookup.items() if k != "famamba"}
+        if others:
+            top = min(others, key=others.get)
+            facts["mean_rank_best_baseline"] = _num(others[top], 2)
+            facts["best_rank_baseline"] = MODEL_LABELS.get(top, top)
+
+    # The single headline cell, quoted in the abstract.
+    for key in ["etth1", "weather"]:
+        if (key, 96) in table.index:
+            facts[f"{key}_h96_ours"] = _num(table.loc[(key, 96), "famamba"])
+            if "vanilla_mamba" in table.columns:
+                facts[f"{key}_h96_mamba"] = _num(table.loc[(key, 96), "vanilla_mamba"])
+    return facts
+
+
+def spectral_facts(agg: pd.DataFrame) -> dict:
+    """Per-band diagnostics: the mechanism claim, measured on trained models."""
+    if agg.empty or "pbse_high" not in agg.columns:
+        return {k: PENDING for k in
+                ["pbse_high_ours", "pbse_high_mamba", "hfrr_high_ours",
+                 "hfrr_high_mamba", "pbse_high_reduction"]}
+    grouped = agg.groupby("model")[["pbse_high", "pbse_mid", "hfrr_high"]].mean()
+    out: dict[str, str] = {}
+    for key, model in [("ours", "famamba"), ("mamba", "vanilla_mamba")]:
+        if model in grouped.index:
+            out[f"pbse_high_{key}"] = _num(grouped.loc[model, "pbse_high"])
+            out[f"pbse_mid_{key}"] = _num(grouped.loc[model, "pbse_mid"])
+            out[f"hfrr_high_{key}"] = _num(grouped.loc[model, "hfrr_high"])
+        else:
+            out[f"pbse_high_{key}"] = out[f"hfrr_high_{key}"] = PENDING
+    if {"famamba", "vanilla_mamba"} <= set(grouped.index):
+        ours = grouped.loc["famamba", "pbse_high"]
+        theirs = grouped.loc["vanilla_mamba", "pbse_high"]
+        out["pbse_high_reduction"] = _pct((theirs - ours) / theirs)
+    else:
+        out["pbse_high_reduction"] = PENDING
+    return out
+
+
+def significance_facts(agg: pd.DataFrame) -> dict:
+    if agg.empty:
+        return {"wilcoxon_summary": PENDING, "friedman_p": PENDING,
+                "critical_difference": PENDING, "n_significant": PENDING}
+    wilcoxon = stats_module.wilcoxon_against_baselines(agg)
+    friedman = stats_module.friedman_nemenyi(agg)
+    out = {}
+    if wilcoxon.empty:
+        out["wilcoxon_summary"] = PENDING
+        out["n_significant"] = PENDING
+    else:
+        significant = wilcoxon[wilcoxon["significant_at_0.05"]]
+        out["n_significant"] = f"{len(significant)} of {len(wilcoxon)}"
+        out["wilcoxon_summary"] = "; ".join(
+            f"{row.baseline} (p = {row.p_value:.3f})"
+            for row in wilcoxon.itertuples()
+        )
+        out["smallest_p"] = f"{wilcoxon['p_value'].min():.4f}"
+        out["largest_p"] = f"{wilcoxon['p_value'].max():.4f}"
+    if "error" in friedman:
+        out["friedman_p"] = out["critical_difference"] = PENDING
+    else:
+        out["friedman_p"] = f"{friedman['friedman_p']:.2e}"
+        out["friedman_chi2"] = f"{friedman['friedman_chi2']:.1f}"
+        out["critical_difference"] = f"{friedman['critical_difference']:.2f}"
+        out["n_cells_tested"] = str(friedman["n_cells"])
+    return out
+
+
+def ablation_facts(frame: pd.DataFrame) -> dict:
+    """The size of each design choice's contribution."""
+    if frame.empty or not frame["is_ablation"].any():
+        return {k: PENDING for k in
+                ["real_poles_cost", "entangled_cost", "no_spectral_cost",
+                 "no_decomp_cost", "moving_avg_cost", "best_n_bands"]}
+    ablations = frame[frame["is_ablation"]]
+    means = ablations.groupby("ablation_tag")["mse"].mean()
+    base = means.get("full", np.nan)
+
+    def cost(tag: str) -> str:
+        if tag not in means or not np.isfinite(base):
+            return PENDING
+        return f"{100 * (means[tag] - base) / base:+.1f}%"
+
+    out = {
+        "real_poles_cost": cost("real_poles"),
+        "entangled_cost": cost("entangled_zoh"),
+        "free_poles_cost": cost("free_poles"),
+        "no_spectral_cost": cost("no_spectral_loss"),
+        "no_decomp_cost": cost("no_decomp"),
+        "moving_avg_cost": cost("moving_avg"),
+        "topk_cost": cost("topk_fft"),
+        "bidirectional_cost": cost("bidirectional"),
+        "channel_independent_cost": cost("channel_independent"),
+        "full_mse": _num(base, 4),
+    }
+    bands = {tag: means[tag] for tag in ["bands_1", "bands_3", "bands_4", "full"]
+             if tag in means}
+    if bands:
+        best = min(bands, key=bands.get)
+        out["best_n_bands"] = {"bands_1": "1", "bands_3": "3",
+                               "bands_4": "4", "full": "2"}[best]
+    else:
+        out["best_n_bands"] = PENDING
+    return out
+
+
+def efficiency_facts() -> dict:
+    path = ROOT / "results" / "efficiency" / "efficiency.json"
+    if not path.exists():
+        return {k: PENDING for k in
+                ["params_ours", "params_patchtst", "params_ratio", "latency_ours"]}
+    payload = json.loads(path.read_text())
+    costs = {r["model"]: r for r in payload.get("cost_table", [])}
+    out = {}
+    for key, model in [("ours", "famamba"), ("mamba", "vanilla_mamba"),
+                       ("patchtst", "patchtst"), ("itransformer", "itransformer"),
+                       ("dlinear", "dlinear"), ("autoformer", "autoformer")]:
+        if model in costs:
+            out[f"params_{key}"] = f"{costs[model]['parameters']:,}"
+            out[f"latency_{key}"] = f"{costs[model]['inference_ms']:.0f}"
+        else:
+            out[f"params_{key}"] = out[f"latency_{key}"] = PENDING
+    if "famamba" in costs and "patchtst" in costs:
+        ratio = costs["patchtst"]["parameters"] / costs["famamba"]["parameters"]
+        out["params_ratio"] = f"{ratio:.1f}x"
+
+    # Empirical scaling exponent: a straight line on a log-log plot of latency
+    # against length, which is what "linear in L" means operationally.
+    scaling = pd.DataFrame(payload.get("scaling", []))
+    for model in ["famamba", "patchtst"]:
+        block = scaling[(scaling.get("model") == model)
+                        & scaling.get("inference_ms").notna()] if not scaling.empty \
+            else pd.DataFrame()
+        if len(block) >= 3:
+            slope = np.polyfit(np.log(block["seq_len"]),
+                               np.log(block["inference_ms"]), 1)[0]
+            out[f"scaling_exponent_{model}"] = f"{slope:.2f}"
+        else:
+            out[f"scaling_exponent_{model}"] = PENDING
+    return out
+
+
+def collect() -> Facts:
+    """Assemble every fact the manuscript needs."""
+    frame = load_runs()
+    agg = aggregate_seeds(main_runs(frame)) if not frame.empty else pd.DataFrame()
+    facts = Facts()
+    facts.update(theory_facts())
+    facts.update(protocol_facts(frame))
+    facts.update(results_facts(agg))
+    facts.update(spectral_facts(agg))
+    facts.update(significance_facts(agg))
+    facts.update(ablation_facts(frame))
+    facts.update(efficiency_facts())
+    return facts
+
+
+def pending_keys(facts: dict) -> list[str]:
+    return sorted(k for k, v in facts.items() if isinstance(v, str) and "pending" in v)
+
+
+if __name__ == "__main__":
+    collected = collect()
+    missing = pending_keys(collected)
+    for key, value in sorted(collected.items()):
+        print(f"  {key:<32s} {value}")
+    print(f"\n{len(collected) - len(missing)}/{len(collected)} facts available")
+    if missing:
+        print("pending:", ", ".join(missing))
