@@ -280,8 +280,13 @@ def train_one_run(
     if hasattr(model, "band_report"):
         record["bands"] = model.band_report()
 
-    with result_path.open("w", encoding="utf-8") as handle:
+    # Written via a temporary file and renamed, so a reader never catches a
+    # half-written result and two workers that happen to run the same cell
+    # cannot interleave into one corrupt file.
+    staged = result_path.with_suffix(f".json.{os.getpid()}.tmp")
+    with staged.open("w", encoding="utf-8") as handle:
         json.dump(record, handle, indent=2)
+    os.replace(staged, result_path)
 
     if save_predictions and pred is not None:
         np.savez_compressed(
