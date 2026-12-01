@@ -13,6 +13,7 @@ import torch
 
 from src.losses import SpectralConsistencyLoss
 from src.metrics import (
+    MetricAccumulator,
     compute_metrics,
     mae,
     mse,
@@ -84,6 +85,27 @@ def test_compute_metrics_reports_point_and_band_scores_together():
     assert abs(scores["mae"] - mae(pred, true)) < 1e-9
     # A uniform 10 % shrinkage retains 0.81 of the energy in every band.
     assert abs(scores["hfrr_low"] - 0.81) < 1e-3
+
+
+def test_streaming_accumulation_matches_scoring_the_split_at_once():
+    """The evaluation loop scores batch by batch; it must not change a number.
+
+    Every metric is a ratio of sums, so splitting the set into batches is an
+    identity rather than an approximation. This is the property that lets the
+    evaluator avoid holding a whole split in memory.
+    """
+    generator = torch.Generator().manual_seed(7)
+    true = torch.randn(40, H, N, generator=generator)
+    pred = true * 0.8 + 0.1 * torch.randn(40, H, N, generator=generator)
+
+    accumulator = MetricAccumulator()
+    for start in range(0, 40, 7):  # deliberately uneven final batch
+        accumulator.update(pred[start:start + 7], true[start:start + 7])
+
+    streamed, at_once = accumulator.compute(), compute_metrics(pred, true)
+    assert set(streamed) == set(at_once)
+    for key, value in at_once.items():
+        assert abs(streamed[key] - value) < 1e-6, key
 
 
 def test_zero_weight_reduces_the_loss_to_plain_mse():

@@ -85,6 +85,66 @@ def per_band_spectral_error(
     return out
 
 
+class MetricAccumulator:
+    """Streaming version of :func:`compute_metrics`, batch by batch.
+
+    Every reported metric is a ratio of sums over the evaluation set, so each
+    one decomposes exactly across batches and the result is identical to
+    scoring the whole split at once. Doing it incrementally is not an
+    optimisation but a necessity: Electricity has 321 variables, so holding
+    every prediction for a 720-step horizon would need gigabytes, and the
+    earlier concatenating implementation ran out of memory on exactly that
+    cell. Memory here is bounded by one batch.
+    """
+
+    def __init__(self, bands=DEFAULT_BANDS, names=DEFAULT_BAND_NAMES) -> None:
+        self.bands = tuple(bands)
+        self.names = tuple(names)
+        self.n_elements = 0
+        self.sq_error = 0.0
+        self.abs_error = 0.0
+        self._band_sums = {name: [0.0, 0.0, 0.0] for name in self.names}
+
+    def update(self, pred: torch.Tensor, true: torch.Tensor) -> None:
+        pred = pred.float()
+        true = true.float()
+        self.n_elements += pred.numel()
+        self.sq_error += float(((pred - true) ** 2).sum())
+        self.abs_error += float((pred - true).abs().sum())
+
+        pred_spec = torch.fft.rfft(pred, dim=1)
+        true_spec = torch.fft.rfft(true, dim=1)
+        n_bins = pred_spec.shape[1]
+        for (low, high), name in zip(self.bands, self.names):
+            idx = _band_bins(n_bins, low, high)
+            if idx.size == 0:
+                continue
+            index = torch.as_tensor(idx, device=pred.device)
+            p = pred_spec.index_select(1, index)
+            t = true_spec.index_select(1, index)
+            sums = self._band_sums[name]
+            sums[0] += float(((p - t).abs() ** 2).sum())
+            sums[1] += float((t.abs() ** 2).sum())
+            sums[2] += float((p.abs() ** 2).sum())
+
+    def compute(self) -> dict[str, float]:
+        if not self.n_elements:
+            return {}
+        results = {
+            "mse": self.sq_error / self.n_elements,
+            "mae": self.abs_error / self.n_elements,
+        }
+        for name in self.names:
+            err, true_energy, pred_energy = self._band_sums[name]
+            if true_energy <= 1e-12:
+                results[f"pbse_{name}"] = float("nan")
+                results[f"hfrr_{name}"] = float("nan")
+            else:
+                results[f"pbse_{name}"] = err / true_energy
+                results[f"hfrr_{name}"] = pred_energy / true_energy
+        return results
+
+
 def compute_metrics(
     pred: torch.Tensor,
     true: torch.Tensor,
@@ -92,9 +152,9 @@ def compute_metrics(
     names=DEFAULT_BAND_NAMES,
 ) -> dict[str, float]:
     """All reported metrics for one evaluation set."""
-    results = {"mse": mse(pred, true), "mae": mae(pred, true)}
-    results.update(per_band_spectral_error(pred, true, bands, names))
-    return results
+    accumulator = MetricAccumulator(bands, names)
+    accumulator.update(pred, true)
+    return accumulator.compute()
 
 
 def spectral_energy_profile(series: torch.Tensor, bands=DEFAULT_BANDS) -> list[float]:

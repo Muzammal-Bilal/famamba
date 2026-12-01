@@ -26,7 +26,7 @@ from .config import Config, run_name
 from .data.dataset import build_dataloaders, load_train_series
 from .data.stats import band_centres_from_series
 from .losses import build_loss
-from .metrics import compute_metrics
+from .metrics import MetricAccumulator
 from .models.registry import build_model, count_parameters
 
 
@@ -74,7 +74,7 @@ def evaluate(
     collect: bool = False,
     max_batches: int | None = None,
 ) -> tuple[dict[str, float], torch.Tensor | None, torch.Tensor | None]:
-    """Metrics over a split, accumulated on CPU to bound memory.
+    """Metrics over a split, accumulated batch by batch to bound memory.
 
     ``max_batches`` is only ever used for the per-epoch validation pass, where
     the number is a model-selection signal rather than a reported result. Test
@@ -83,25 +83,33 @@ def evaluate(
     When the cap bites, batches are taken at a stride rather than from the
     front. Validation windows are in chronological order, so a prefix would
     select on a few weeks of one season; a stride spans the whole split.
+
+    Predictions are only retained when ``collect`` is set, which the
+    qualitative figure needs and nothing else does. Keeping them
+    unconditionally costs gigabytes on Electricity at long horizons.
     """
     model.eval()
     stride = 1
     if max_batches is not None and len(loader) > max_batches:
         stride = math.ceil(len(loader) / max_batches)
 
+    accumulator = MetricAccumulator(bands, band_names)
     preds, trues = [], []
     for index, (x, y) in enumerate(loader):
         if index % stride:
             continue
         x = x.to(device, non_blocking=True)
         out = model(x).float().cpu()
-        preds.append(out)
-        trues.append(y[:, -pred_len:, :].float())
+        target = y[:, -pred_len:, :].float()
+        accumulator.update(out, target)
+        if collect:
+            preds.append(out)
+            trues.append(target)
 
-    pred = torch.cat(preds)
-    true = torch.cat(trues)
-    metrics = compute_metrics(pred, true, bands, band_names)
-    return metrics, (pred if collect else None), (true if collect else None)
+    metrics = accumulator.compute()
+    if not collect:
+        return metrics, None, None
+    return metrics, torch.cat(preds), torch.cat(trues)
 
 
 def train_one_run(
