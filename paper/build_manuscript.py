@@ -1054,17 +1054,26 @@ def availability(document, f: dict) -> None:
         "git clone " + REPO_URL + " && cd famamba",
         "pip install -r requirements.txt",
         "python -m src.data.download --all",
-        "pytest                              # 130 tests, ~1 min",
-        "python -m scripts.run_main --all --smoke    # CPU sanity check",
-        "python -m scripts.run_main --all \\",
-        "    --set train.epochs=12 --set train.patience=3 \\",
-        "    --set train.max_batches=30 --set eval.val_max_batches=32",
-        "python -m scripts.run_ablations --all",
-        "python -m scripts.run_efficiency",
+        "pytest                                   # 131 tests, ~1 min",
+        "python -m scripts.run_main --all --smoke          # sanity check",
+        "python -m scripts.run_main \\",
+        "    --models famamba vanilla_mamba itransformer dlinear \\",
+        f"    --set train.epochs=15 --set train.patience={f['patience']} \\",
+        f"    --set train.max_batches={f['max_batches']} "
+        f"--set eval.val_max_batches={f['val_cap']}",
+        "python -m scripts.run_ablations --all --horizons 96",
+        "python -m scripts.run_efficiency          # run on an idle machine",
         "python -m analysis.theory && python -m analysis.make_tables",
         "python -m analysis.make_figures && python -m paper.build_manuscript",
     ]:
         code_block(document, line)
+    para(document,
+         f"The same grid under the standard full protocol is one notebook, "
+         f"notebooks/kaggle_runner.ipynb, which clones this repository on a "
+         f"Kaggle GPU session, resumes from whatever is already finished and "
+         f"writes the results back as a versioned dataset. "
+         f"scripts/coverage.py prints which cells of the grid are present, and "
+         f"scripts/protocol_cpu.txt records the budget used here and why.")
     para(document,
          f"The flags in the sixth command reproduce the reduced protocol used "
          f"here and documented in scripts/protocol_cpu.txt; omitting them runs "
