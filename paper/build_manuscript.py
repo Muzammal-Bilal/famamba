@@ -595,23 +595,30 @@ def methodology(document, f: dict) -> None:
          f"real modes per layer in two layers against FAMamba's two complex "
          f"modes in each of three branches, so any gap cannot be attributed to "
          f"starving the baseline.")
-    para(document,
-         f"Autoformer and PatchTST were implemented in the same harness and "
-         f"are reported in the published-comparison table, but neither is in "
-         f"the main table, for the same reason in two forms. Autoformer's "
-         f"decoder attends over the label and horizon tokens jointly, costing "
-         f"roughly ten minutes per epoch at a horizon of 720. PatchTST is "
-         f"channel-independent by design, so on Electricity's 321 variables "
-         f"one batch becomes ten thousand sequences and an epoch cost over "
-         f"forty minutes. Each would have consumed more of the budget than the "
-         f"rest of the benchmark combined. We report neither as a partial "
-         f"column: a column filled for only some cells is worse than an absent "
-         f"one, because it silently changes what the remaining columns are "
-         f"averaged over and it breaks the complete blocks the rank statistics "
-         f"require. Their published numbers appear in Table "
-         f"{tab('published')} instead, and we note there that both are "
-         f"penalised by a CPU budget in a way that says nothing about the "
-         f"methods themselves.")
+    if f["excluded_models"]:
+        para(document,
+             f"{f['excluded_models']} were implemented in the same harness and "
+             f"are reported in the published-comparison table, but are not in "
+             f"the main table, on cost. Autoformer's decoder attends over the "
+             f"label and horizon tokens jointly, costing roughly ten minutes "
+             f"per epoch at a horizon of 720. PatchTST is channel-independent "
+             f"by design, so on Electricity's 321 variables one batch becomes "
+             f"ten thousand sequences and an epoch cost over forty minutes. We "
+             f"report neither as a partial column: a column filled for only "
+             f"some cells is worse than an absent one, because it silently "
+             f"changes what the remaining columns are averaged over and it "
+             f"breaks the complete blocks the rank statistics require. Their "
+             f"published numbers appear in Table {tab('published')} instead.")
+    else:
+        para(document,
+             f"Autoformer and PatchTST are included on equal terms. Both are "
+             f"expensive under a CPU budget -- Autoformer's decoder attends "
+             f"over label and horizon tokens jointly, and PatchTST's "
+             f"channel-independent tokenisation turns one batch into ten "
+             f"thousand sequences on Electricity's 321 variables -- and an "
+             f"earlier CPU-only sweep could not afford either. Running the "
+             f"benchmark on a single GPU removed that constraint, so every "
+             f"baseline is trained and compared rather than quoted.")
     para(document,
          "Beyond mean squared error and mean absolute error we report two "
          "frequency-resolved diagnostics. Per-Band Spectral Error is the "
@@ -638,17 +645,29 @@ def methodology(document, f: dict) -> None:
          f"{f['batch_size']} and early stopping on validation MSE with "
          f"patience {f['patience']}. Seeds are fixed and Python, NumPy and "
          f"PyTorch random states are all set. "
-         f"**The runs reported here were executed on a CPU** "
-         f"({f['device']}), which constrains the budget: an epoch is capped at "
+         f"**Every run reported here was executed on the same device** "
+         f"({f['device']}) under a capped budget: an epoch is capped at "
          f"{f['max_batches']} optimiser steps, training at "
          f"{f['epoch_cap']} epochs, and the per-epoch validation pass at "
          f"{f['val_cap']} batches taken at a stride across the split rather "
          f"than from its start. Every limit is applied identically to "
          f"every model, and every limit is recorded in each run's result file. "
          f"Test metrics are always computed over the complete test split and "
-         f"are never capped. Section 5 discusses what this means for the "
-         f"absolute numbers; a Kaggle notebook in the repository reruns the "
-         f"identical grid under the full protocol on a GPU.")
+         f"are never capped. Section 5 discusses what the cap means for the "
+         f"absolute numbers.")
+    para(document,
+         f"That every cell shares one device is a deliberate constraint rather "
+         f"than a convenience. An earlier sweep trained most cells on a "
+         f"four-core CPU and the unaffordable Electricity cells on the GPU. "
+         f"Re-running identical configurations -- same seed, same data, same "
+         f"budget -- on both machines moved test MSE by as much as "
+         f"{f['hardware_max_delta']}, which is larger than the differences "
+         f"this paper reports between models. Floating-point reduction order "
+         f"differs between the two backends, and over fifteen epochs those "
+         f"differences compound into distinct optimisation trajectories. A "
+         f"table split across the two could therefore have shown a model "
+         f"winning a cell because of where it ran, so the split was discarded "
+         f"and the benchmark reproduced in one place.")
     para(document,
          "One implementation choice is worth recording because it is unusual. "
          "The selective scan is written in plain PyTorch rather than against "
@@ -882,8 +901,8 @@ def discussion(document, f: dict) -> None:
          "Several limitations qualify the work, and we would rather state them "
          "than have them found.")
     para(document,
-         f"**Compute budget.** The experiments ran on a four-core CPU under a "
-         f"capped protocol. Every model was capped identically, so the "
+         f"**Compute budget.** The experiments ran under a capped protocol on "
+         f"a single {f['device']}. Every model was capped identically, so the "
          f"*comparison* is sound, but the absolute errors are higher than the "
          f"published state of the art and the ranking under a full budget could "
          f"differ. A step cap penalises slow-converging models more than fast "

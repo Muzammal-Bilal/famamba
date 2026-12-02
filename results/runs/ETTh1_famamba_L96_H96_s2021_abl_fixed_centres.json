@@ -1,0 +1,310 @@
+{
+  "name": "ETTh1_famamba_L96_H96_s2021_abl_fixed_centres",
+  "dataset": "ETTh1",
+  "model": "famamba",
+  "seq_len": 96,
+  "pred_len": 96,
+  "seed": 2021,
+  "tag": "abl_fixed_centres",
+  "smoke": false,
+  "test": {
+    "mse": 0.4482192695410912,
+    "mae": 0.45168528602889046,
+    "pbse_trend": 0.28646880236325156,
+    "hfrr_trend": 0.8793406482854993,
+    "pbse_low": 0.5426876635439168,
+    "hfrr_low": 0.5623610471483607,
+    "pbse_mid": 1.0981509307569621,
+    "hfrr_mid": 0.2912628753020755,
+    "pbse_high": 1.3370577026778052,
+    "hfrr_high": 0.34155496179007633
+  },
+  "val": {
+    "mse": 0.7345137417005598,
+    "mae": 0.5813015476418243,
+    "pbse_trend": 0.44146325642180956,
+    "hfrr_trend": 0.8739093176278405,
+    "pbse_low": 0.652642334063701,
+    "hfrr_low": 0.515388959900113,
+    "pbse_mid": 1.1308905752093663,
+    "hfrr_mid": 0.24049462452948067,
+    "pbse_high": 1.2563355097314302,
+    "hfrr_high": 0.26371491611434517
+  },
+  "best_epoch": 9,
+  "epochs_run": 12,
+  "max_batches": 60,
+  "batches_per_epoch": 60,
+  "history": [
+    {
+      "epoch": 0,
+      "batches": 60,
+      "train_loss": 0.585963029662768,
+      "val_mse": 0.869828754947299,
+      "val_mae": 0.6391049308694287,
+      "seconds": 45.08333158493042
+    },
+    {
+      "epoch": 1,
+      "batches": 60,
+      "train_loss": 0.4776531353592873,
+      "val_mse": 0.799147088290293,
+      "val_mae": 0.6019152439001835,
+      "seconds": 43.58696889877319
+    },
+    {
+      "epoch": 2,
+      "batches": 60,
+      "train_loss": 0.44037437389294304,
+      "val_mse": 0.7473616421996773,
+      "val_mae": 0.5810086242048256,
+      "seconds": 43.428467750549316
+    },
+    {
+      "epoch": 3,
+      "batches": 60,
+      "train_loss": 0.4318021158377329,
+      "val_mse": 0.7410773864556185,
+      "val_mae": 0.5828571159602244,
+      "seconds": 44.89060068130493
+    },
+    {
+      "epoch": 4,
+      "batches": 60,
+      "train_loss": 0.4128722921013832,
+      "val_mse": 0.7322203065409805,
+      "val_mae": 0.5781250061926904,
+      "seconds": 44.31198763847351
+    },
+    {
+      "epoch": 5,
+      "batches": 60,
+      "train_loss": 0.3990706612666448,
+      "val_mse": 0.7244945777443065,
+      "val_mae": 0.5755854091603002,
+      "seconds": 43.748597145080566
+    },
+    {
+      "epoch": 6,
+      "batches": 60,
+      "train_loss": 0.3901608521739642,
+      "val_mse": 0.720725903005311,
+      "val_mae": 0.5750120191863088,
+      "seconds": 44.87027883529663
+    },
+    {
+      "epoch": 7,
+      "batches": 60,
+      "train_loss": 0.38852753390868505,
+      "val_mse": 0.7152950443746724,
+      "val_mae": 0.5750463251427654,
+      "seconds": 44.020997047424316
+    },
+    {
+      "epoch": 8,
+      "batches": 60,
+      "train_loss": 0.38345936834812167,
+      "val_mse": 0.7148197491963705,
+      "val_mae": 0.5755638601459983,
+      "seconds": 43.58688545227051
+    },
+    {
+      "epoch": 9,
+      "batches": 60,
+      "train_loss": 0.37092451602220533,
+      "val_mse": 0.7120129940829751,
+      "val_mae": 0.5743640232911874,
+      "seconds": 43.95389270782471
+    },
+    {
+      "epoch": 10,
+      "batches": 60,
+      "train_loss": 0.37242003430922827,
+      "val_mse": 0.7127989860840174,
+      "val_mae": 0.5751743440504198,
+      "seconds": 46.20502686500549
+    },
+    {
+      "epoch": 11,
+      "batches": 60,
+      "train_loss": 0.3704237212737401,
+      "val_mse": 0.7123540593432142,
+      "val_mae": 0.5751580371485128,
+      "seconds": 44.60994362831116
+    }
+  ],
+  "n_parameters": 55168,
+  "train_seconds": 712.8329355716705,
+  "seconds_per_epoch": 44.35808151960373,
+  "device": "cpu",
+  "environment": {
+    "python": "3.14.3",
+    "torch": "2.15.0+cpu",
+    "cuda": null,
+    "gpu": null
+  },
+  "config": {
+    "data": {
+      "root": "./dataset",
+      "seq_len": 96,
+      "pred_len": 96,
+      "features": "M",
+      "scale": true,
+      "name": "ETTh1",
+      "file": "ETT-small/ETTh1.csv",
+      "loader": "ett_hour",
+      "n_vars": 7,
+      "freq_hours": 1.0,
+      "known_periods": [
+        24,
+        168
+      ]
+    },
+    "train": {
+      "epochs": 12,
+      "patience": 3,
+      "batch_size": 32,
+      "max_batches": 60,
+      "lr": 0.0005,
+      "weight_decay": 0.0,
+      "lr_schedule": "cosine",
+      "grad_clip": 5.0,
+      "num_workers": 0,
+      "amp": false,
+      "seed": 2021
+    },
+    "eval": {
+      "pbse_bands": [
+        [
+          0.0,
+          0.1
+        ],
+        [
+          0.1,
+          0.3
+        ],
+        [
+          0.3,
+          0.6
+        ],
+        [
+          0.6,
+          1.0
+        ]
+      ],
+      "pbse_band_names": [
+        "trend",
+        "low",
+        "mid",
+        "high"
+      ],
+      "val_max_batches": 60
+    },
+    "log": {
+      "results_dir": "./results/runs",
+      "checkpoint_dir": "./checkpoints",
+      "save_checkpoint": false,
+      "verbose": true
+    },
+    "model": {
+      "channel_mixing": true,
+      "name": "famamba",
+      "d_model": 64,
+      "n_layers": 1,
+      "d_state": 2,
+      "d_conv": 4,
+      "expand": 1,
+      "dropout": 0.1,
+      "n_bands": 2,
+      "head_dim": 32,
+      "bidirectional": false,
+      "chunk_size": 8,
+      "grad_checkpoint": false,
+      "lsd": {
+        "enabled": true,
+        "mode": "learnable",
+        "init_from_periodogram": true,
+        "learn_centers": false,
+        "learn_widths": true,
+        "min_width": 0.01
+      },
+      "brs6": {
+        "complex_poles": true,
+        "decouple_delta": true,
+        "lock_resonance": true,
+        "learn_omega": true,
+        "dt_min": 0.001,
+        "dt_max": 0.1
+      }
+    },
+    "loss": {
+      "spectral_weight": 0.1,
+      "spectral_norm": "l1",
+      "energy_weighted_bands": true
+    },
+    "ablation": {
+      "tag": "fixed_centres",
+      "study": "decomp",
+      "description": "band centres fixed at the periodogram initialisation"
+    }
+  },
+  "ablation": {
+    "tag": "fixed_centres",
+    "study": "decomp",
+    "description": "band centres fixed at the periodogram initialisation"
+  },
+  "bands": {
+    "centres": [
+      0.0,
+      0.0416666641831398,
+      0.0830078125
+    ],
+    "widths": [
+      0.020595066249370575,
+      0.020021047443151474,
+      0.11425749212503433
+    ],
+    "periods": [
+      Infinity,
+      24.00000143051156,
+      12.047058823529412
+    ],
+    "gates": [
+      0.15214425325393677,
+      0.4246140420436859,
+      0.4232417047023773
+    ],
+    "poles": [
+      {
+        "radius": [
+          0.9902530908584595,
+          0.9806746244430542
+        ],
+        "angle": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "radius": [
+          0.995089054107666,
+          0.9951760768890381
+        ],
+        "angle": [
+          0.23776456713676453,
+          0.2954046130180359
+        ]
+      },
+      {
+        "radius": [
+          0.9950988292694092,
+          0.9950556755065918
+        ],
+        "angle": [
+          0.3030668795108795,
+          0.6547113656997681
+        ]
+      }
+    ]
+  }
+}

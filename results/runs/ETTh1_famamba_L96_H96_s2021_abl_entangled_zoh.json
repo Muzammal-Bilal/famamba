@@ -1,0 +1,286 @@
+{
+  "name": "ETTh1_famamba_L96_H96_s2021_abl_entangled_zoh",
+  "dataset": "ETTh1",
+  "model": "famamba",
+  "seq_len": 96,
+  "pred_len": 96,
+  "seed": 2021,
+  "tag": "abl_entangled_zoh",
+  "smoke": false,
+  "test": {
+    "mse": 0.4552995844010442,
+    "mae": 0.44615795810252995,
+    "pbse_trend": 0.2946346616083987,
+    "hfrr_trend": 0.9120148658257644,
+    "pbse_low": 0.5501801986237749,
+    "hfrr_low": 0.4997127146002795,
+    "pbse_mid": 1.109555474560819,
+    "hfrr_mid": 0.2368031323901442,
+    "pbse_high": 1.3302225586751952,
+    "hfrr_high": 0.3306573887731779
+  },
+  "val": {
+    "mse": 0.7592498725159939,
+    "mae": 0.5875654195632406,
+    "pbse_trend": 0.46500114663188213,
+    "hfrr_trend": 0.8670713950342882,
+    "pbse_low": 0.6548365967415051,
+    "hfrr_low": 0.43027464963074585,
+    "pbse_mid": 1.1296351249643581,
+    "hfrr_mid": 0.20506151970484124,
+    "pbse_high": 1.2461061718570619,
+    "hfrr_high": 0.2517645352688007
+  },
+  "best_epoch": 5,
+  "epochs_run": 9,
+  "max_batches": 60,
+  "batches_per_epoch": 60,
+  "history": [
+    {
+      "epoch": 0,
+      "batches": 60,
+      "train_loss": 0.5860914086302121,
+      "val_mse": 0.8694111890607066,
+      "val_mae": 0.6390685018522915,
+      "seconds": 37.335383892059326
+    },
+    {
+      "epoch": 1,
+      "batches": 60,
+      "train_loss": 0.4784637838602066,
+      "val_mse": 0.7974544242346958,
+      "val_mae": 0.6009741964794341,
+      "seconds": 36.873523473739624
+    },
+    {
+      "epoch": 2,
+      "batches": 60,
+      "train_loss": 0.44136460026105245,
+      "val_mse": 0.7441184850998255,
+      "val_mae": 0.578911888134944,
+      "seconds": 37.42390823364258
+    },
+    {
+      "epoch": 3,
+      "batches": 60,
+      "train_loss": 0.431221700211366,
+      "val_mse": 0.7419759842740509,
+      "val_mae": 0.5822263687720031,
+      "seconds": 38.68446135520935
+    },
+    {
+      "epoch": 4,
+      "batches": 60,
+      "train_loss": 0.41164139956235885,
+      "val_mse": 0.7406434019406637,
+      "val_mae": 0.5813947838622254,
+      "seconds": 36.73273944854736
+    },
+    {
+      "epoch": 5,
+      "batches": 60,
+      "train_loss": 0.3964824030796687,
+      "val_mse": 0.7344299843817046,
+      "val_mae": 0.5806020090590308,
+      "seconds": 37.040412187576294
+    },
+    {
+      "epoch": 6,
+      "batches": 60,
+      "train_loss": 0.38758784234523774,
+      "val_mse": 0.7395401215140438,
+      "val_mae": 0.5839677068578216,
+      "seconds": 36.77139067649841
+    },
+    {
+      "epoch": 7,
+      "batches": 60,
+      "train_loss": 0.3859947070479393,
+      "val_mse": 0.7519921435938253,
+      "val_mae": 0.5895132161838151,
+      "seconds": 36.86642503738403
+    },
+    {
+      "epoch": 8,
+      "batches": 60,
+      "train_loss": 0.3810000494122505,
+      "val_mse": 0.7543812443167617,
+      "val_mae": 0.5931280309503729,
+      "seconds": 37.14014768600464
+    }
+  ],
+  "n_parameters": 55170,
+  "train_seconds": 444.88519501686096,
+  "seconds_per_epoch": 37.20759911007352,
+  "device": "cpu",
+  "environment": {
+    "python": "3.14.3",
+    "torch": "2.15.0+cpu",
+    "cuda": null,
+    "gpu": null
+  },
+  "config": {
+    "data": {
+      "root": "./dataset",
+      "seq_len": 96,
+      "pred_len": 96,
+      "features": "M",
+      "scale": true,
+      "name": "ETTh1",
+      "file": "ETT-small/ETTh1.csv",
+      "loader": "ett_hour",
+      "n_vars": 7,
+      "freq_hours": 1.0,
+      "known_periods": [
+        24,
+        168
+      ]
+    },
+    "train": {
+      "epochs": 12,
+      "patience": 3,
+      "batch_size": 32,
+      "max_batches": 60,
+      "lr": 0.0005,
+      "weight_decay": 0.0,
+      "lr_schedule": "cosine",
+      "grad_clip": 5.0,
+      "num_workers": 0,
+      "amp": false,
+      "seed": 2021
+    },
+    "eval": {
+      "pbse_bands": [
+        [
+          0.0,
+          0.1
+        ],
+        [
+          0.1,
+          0.3
+        ],
+        [
+          0.3,
+          0.6
+        ],
+        [
+          0.6,
+          1.0
+        ]
+      ],
+      "pbse_band_names": [
+        "trend",
+        "low",
+        "mid",
+        "high"
+      ],
+      "val_max_batches": 60
+    },
+    "log": {
+      "results_dir": "./results/runs",
+      "checkpoint_dir": "./checkpoints",
+      "save_checkpoint": false,
+      "verbose": true
+    },
+    "model": {
+      "channel_mixing": true,
+      "name": "famamba",
+      "d_model": 64,
+      "n_layers": 1,
+      "d_state": 2,
+      "d_conv": 4,
+      "expand": 1,
+      "dropout": 0.1,
+      "n_bands": 2,
+      "head_dim": 32,
+      "bidirectional": false,
+      "chunk_size": 8,
+      "grad_checkpoint": false,
+      "lsd": {
+        "enabled": true,
+        "mode": "learnable",
+        "init_from_periodogram": true,
+        "learn_centers": true,
+        "learn_widths": true,
+        "min_width": 0.01
+      },
+      "brs6": {
+        "complex_poles": true,
+        "decouple_delta": false,
+        "lock_resonance": true,
+        "learn_omega": true,
+        "dt_min": 0.001,
+        "dt_max": 0.1
+      }
+    },
+    "loss": {
+      "spectral_weight": 0.1,
+      "spectral_norm": "l1",
+      "energy_weighted_bands": true
+    },
+    "ablation": {
+      "tag": "entangled_zoh",
+      "study": "poles",
+      "description": "complex poles with the textbook ZOH, so Omega = Delta * omega"
+    }
+  },
+  "ablation": {
+    "tag": "entangled_zoh",
+    "study": "poles",
+    "description": "complex poles with the textbook ZOH, so Omega = Delta * omega"
+  },
+  "bands": {
+    "centres": [
+      0.0,
+      0.04285937547683716,
+      0.08183448761701584
+    ],
+    "widths": [
+      0.020611878484487534,
+      0.019655410200357437,
+      0.11650047451257706
+    ],
+    "periods": [
+      Infinity,
+      23.33211785926368,
+      12.219786903047341
+    ],
+    "gates": [
+      0.17947089672088623,
+      0.2958854138851166,
+      0.5246437191963196
+    ],
+    "poles": [
+      {
+        "radius": [
+          0.9901772737503052,
+          0.980528712272644
+        ],
+        "angle": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "radius": [
+          0.9950442314147949,
+          0.9950332045555115
+        ],
+        "angle": [
+          0.2485807090997696,
+          0.3045112192630768
+        ]
+      },
+      {
+        "radius": [
+          0.995101273059845,
+          0.9951178431510925
+        ],
+        "angle": [
+          0.3149837553501129,
+          0.6586830019950867
+        ]
+      }
+    ]
+  }
+}

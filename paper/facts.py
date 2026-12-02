@@ -17,8 +17,8 @@ import pandas as pd
 
 from analysis import stats as stats_module
 from analysis.aggregate import (DATASET_LABELS, MODEL_LABELS, MODEL_ORDER, ROOT,
-                                aggregate_seeds, improvement_over, load_runs,
-                                main_runs, pivot_metric, rank_models)
+                                RUNS_DIR, aggregate_seeds, improvement_over,
+                                load_runs, main_runs, pivot_metric, rank_models)
 from src.config import load_config
 
 PENDING = "[pending: run not yet complete]"
@@ -108,11 +108,46 @@ def theory_facts() -> dict:
     }
 
 
+def hardware_delta() -> str:
+    """How far the same configuration moves when only the device changes.
+
+    results/runs_cpu holds an earlier sweep of the same cells on a four-core
+    CPU. Comparing it against the reported runs measures the hardware noise
+    floor, which is the evidence for insisting that every compared cell come
+    from one machine. Reported as the largest relative gap, not the mean,
+    because it is the worst case that would have to be smaller than the
+    effect size for a mixed table to be safe.
+    """
+    archive = ROOT / "results" / "runs_cpu"
+    if not archive.is_dir():
+        return PENDING
+    worst = 0.0
+    paired = 0
+    for path in archive.glob("*.json"):
+        current = RUNS_DIR / path.name
+        if not current.exists():
+            continue
+        with path.open("r", encoding="utf-8") as handle:
+            old = json.load(handle)
+        with current.open("r", encoding="utf-8") as handle:
+            new = json.load(handle)
+        if old.get("environment", {}).get("gpu") == new.get("environment", {}).get("gpu"):
+            continue
+        before = old["test"]["mse"]
+        if before <= 0:
+            continue
+        worst = max(worst, abs(before - new["test"]["mse"]) / before)
+        paired += 1
+    return f"{worst:.2%}" if paired else PENDING
+
+
 def protocol_facts(frame: pd.DataFrame) -> dict:
     """What budget the runs actually used, read back from the records."""
     if frame.empty:
         return {"max_batches": PENDING, "epoch_cap": PENDING, "device": PENDING,
-                "total_runs": "0", "batches_per_epoch": PENDING}
+                "total_runs": "0", "batches_per_epoch": PENDING,
+                "hardware_max_delta": PENDING, "excluded_models": "",
+                "n_excluded": "0"}
     main = main_runs(frame)
     caps = main["max_batches"].dropna().unique()
     # The training hyperparameters are read from the config rather than typed
@@ -121,7 +156,15 @@ def protocol_facts(frame: pd.DataFrame) -> dict:
     base = load_config("etth1", "famamba")
     models = [MODEL_LABELS.get(m, m) for m in MODEL_ORDER
               if m in set(main["model"]) and m != "famamba"]
+    # Which baselines the table compares is read back from the runs rather
+    # than asserted, so the prose cannot claim a model was excluded after it
+    # has been rerun, or compared after it was dropped.
+    absent = [MODEL_LABELS.get(m, m) for m in MODEL_ORDER
+              if m not in set(main["model"])]
     return {
+        "excluded_models": _english_list(absent) if absent else "",
+        "n_excluded": str(len(absent)),
+        "hardware_max_delta": hardware_delta(),
         "total_runs": str(len(main)),
         "total_all_runs": str(len(frame)),
         "max_batches": str(int(caps[0])) if len(caps) == 1 else "varied",
