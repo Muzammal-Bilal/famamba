@@ -1,0 +1,252 @@
+{
+  "name": "ETTh1_famamba_L96_H96_s2021_abl_topk_fft",
+  "dataset": "ETTh1",
+  "model": "famamba",
+  "seq_len": 96,
+  "pred_len": 96,
+  "seed": 2021,
+  "tag": "abl_topk_fft",
+  "smoke": false,
+  "test": {
+    "mse": 0.4206483133574821,
+    "mae": 0.4306422346991902,
+    "pbse_trend": 0.2414140071971515,
+    "hfrr_trend": 0.8533146981825439,
+    "pbse_low": 0.5710830640904518,
+    "hfrr_low": 0.39496691819512264,
+    "pbse_mid": 1.169495156936113,
+    "hfrr_mid": 0.18094261451574012,
+    "pbse_high": 1.2892005645760316,
+    "hfrr_high": 0.2938915848198321
+  },
+  "val": {
+    "mse": 0.7600313836940998,
+    "mae": 0.5872047776695682,
+    "pbse_trend": 0.4606082540073574,
+    "hfrr_trend": 0.8514096830215032,
+    "pbse_low": 0.7019611748213633,
+    "hfrr_low": 0.33899740091214897,
+    "pbse_mid": 1.1772074535925579,
+    "hfrr_mid": 0.19274635858224895,
+    "pbse_high": 1.2504425213080932,
+    "hfrr_high": 0.25548143689940167
+  },
+  "best_epoch": 4,
+  "epochs_run": 8,
+  "max_batches": 60,
+  "batches_per_epoch": 60,
+  "history": [
+    {
+      "epoch": 0,
+      "batches": 60,
+      "train_loss": 0.5809706211090088,
+      "val_mse": 0.9125610559017627,
+      "val_mae": 0.6568791701164081,
+      "seconds": 42.33346366882324
+    },
+    {
+      "epoch": 1,
+      "batches": 60,
+      "train_loss": 0.5017708465456963,
+      "val_mse": 0.8372136803416462,
+      "val_mae": 0.6240865477235802,
+      "seconds": 42.24170708656311
+    },
+    {
+      "epoch": 2,
+      "batches": 60,
+      "train_loss": 0.4638939931988716,
+      "val_mse": 0.7677568491403158,
+      "val_mae": 0.5899819558833068,
+      "seconds": 41.97042155265808
+    },
+    {
+      "epoch": 3,
+      "batches": 60,
+      "train_loss": 0.43584039956331255,
+      "val_mse": 0.7473893562952677,
+      "val_mae": 0.5822460068252696,
+      "seconds": 40.81671142578125
+    },
+    {
+      "epoch": 4,
+      "batches": 60,
+      "train_loss": 0.42520848462979,
+      "val_mse": 0.7398563543439427,
+      "val_mae": 0.5804641669962829,
+      "seconds": 44.17329168319702
+    },
+    {
+      "epoch": 5,
+      "batches": 60,
+      "train_loss": 0.41961823354164757,
+      "val_mse": 0.7415481052357397,
+      "val_mae": 0.5830541952347859,
+      "seconds": 42.52080297470093
+    },
+    {
+      "epoch": 6,
+      "batches": 60,
+      "train_loss": 0.41032109757264457,
+      "val_mse": 0.7503506399336315,
+      "val_mae": 0.587859778693228,
+      "seconds": 42.7794930934906
+    },
+    {
+      "epoch": 7,
+      "batches": 60,
+      "train_loss": 0.4087483455737432,
+      "val_mse": 0.7421917278013188,
+      "val_mae": 0.584843524606713,
+      "seconds": 42.02362632751465
+    }
+  ],
+  "n_parameters": 40634,
+  "train_seconds": 466.4370036125183,
+  "seconds_per_epoch": 42.35743972659111,
+  "device": "cpu",
+  "environment": {
+    "python": "3.14.3",
+    "torch": "2.15.0+cpu",
+    "cuda": null,
+    "gpu": null
+  },
+  "config": {
+    "data": {
+      "root": "./dataset",
+      "seq_len": 96,
+      "pred_len": 96,
+      "features": "M",
+      "scale": true,
+      "name": "ETTh1",
+      "file": "ETT-small/ETTh1.csv",
+      "loader": "ett_hour",
+      "n_vars": 7,
+      "freq_hours": 1.0,
+      "known_periods": [
+        24,
+        168
+      ]
+    },
+    "train": {
+      "epochs": 12,
+      "patience": 3,
+      "batch_size": 32,
+      "max_batches": 60,
+      "lr": 0.0005,
+      "weight_decay": 0.0,
+      "lr_schedule": "cosine",
+      "grad_clip": 5.0,
+      "num_workers": 0,
+      "amp": false,
+      "seed": 2021
+    },
+    "eval": {
+      "pbse_bands": [
+        [
+          0.0,
+          0.1
+        ],
+        [
+          0.1,
+          0.3
+        ],
+        [
+          0.3,
+          0.6
+        ],
+        [
+          0.6,
+          1.0
+        ]
+      ],
+      "pbse_band_names": [
+        "trend",
+        "low",
+        "mid",
+        "high"
+      ],
+      "val_max_batches": 60
+    },
+    "log": {
+      "results_dir": "./results/runs",
+      "checkpoint_dir": "./checkpoints",
+      "save_checkpoint": false,
+      "verbose": true
+    },
+    "model": {
+      "channel_mixing": true,
+      "name": "famamba",
+      "d_model": 64,
+      "n_layers": 1,
+      "d_state": 2,
+      "d_conv": 4,
+      "expand": 1,
+      "dropout": 0.1,
+      "n_bands": 2,
+      "head_dim": 32,
+      "bidirectional": false,
+      "chunk_size": 8,
+      "grad_checkpoint": false,
+      "lsd": {
+        "enabled": true,
+        "mode": "topk_fft",
+        "init_from_periodogram": true,
+        "learn_centers": true,
+        "learn_widths": true,
+        "min_width": 0.01
+      },
+      "brs6": {
+        "complex_poles": true,
+        "decouple_delta": true,
+        "lock_resonance": true,
+        "learn_omega": true,
+        "dt_min": 0.001,
+        "dt_max": 0.1
+      }
+    },
+    "loss": {
+      "spectral_weight": 0.1,
+      "spectral_norm": "l1",
+      "energy_weighted_bands": true
+    },
+    "ablation": {
+      "tag": "topk_fft",
+      "study": "decomp",
+      "description": "top-k FFT component selection (FEDformer-style)"
+    }
+  },
+  "ablation": {
+    "tag": "topk_fft",
+    "study": "decomp",
+    "description": "top-k FFT component selection (FEDformer-style)"
+  },
+  "bands": {
+    "gates": [
+      0.3019285798072815,
+      0.6980713605880737
+    ],
+    "poles": [
+      {
+        "radius": [
+          0.9900673031806946,
+          0.9802364706993103
+        ],
+        "angle": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "radius": [
+          0.9949918389320374,
+          0.9950059652328491
+        ],
+        "angle": [
+          0.06544984877109528,
+          3.1415927410125732
+        ]
+      }
+    ]
+  }
+}

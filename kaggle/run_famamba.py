@@ -1,17 +1,18 @@
-"""Kaggle GPU job: the benchmark cells that are not affordable on a CPU.
+"""Kaggle GPU job: produce the whole benchmark on one machine.
 
-Electricity has 321 variables, and on the four-core machine used for the rest
-of this paper a single cell at H=720 projects to roughly ten hours. Those
-cells run here instead.
+An earlier split -- most cells trained on a four-core CPU, the unaffordable
+Electricity cells on a T4 -- was measured and rejected. Re-running identical
+configurations on the two machines moved test MSE by up to 5.90%, while the
+differences this paper reports between models are 0.8-3%. Hardware noise was
+therefore larger than the effect size, so every number that is compared with
+another number is produced here, in one place.
 
-The budget flags below are deliberately identical to the ones used locally
-(see scripts/protocol_cpu.txt). Hardware is allowed to differ between cells
-because it changes only wall-clock; the protocol is not, because it changes
-the numbers. Keeping them the same is what makes the finished table one
-experiment rather than two.
+Running on a GPU also makes Autoformer and PatchTST affordable again; on the
+CPU they cost 628 s and 2,603 s per epoch and had to be dropped from the
+headline table.
 
-Results land in /kaggle/working/results_out and are collected from the
-kernel's output.
+The protocol is unchanged from scripts/protocol_cpu.txt. Only the hardware
+is different, and it is now the same for every cell.
 """
 
 import json
@@ -27,7 +28,16 @@ REPO_URL = "https://github.com/Muzammal-Bilal/famamba.git"
 WORK = Path("/kaggle/working")
 REPO = WORK / "famamba"
 
-# Same reduced protocol as every cell already in the table.
+DATASETS = ["etth1", "ettm1", "weather", "electricity"]
+HORIZONS = [96, 192, 336, 720]
+# Ordered so that the four models the headline table compares finish before
+# the two that were previously excluded; a session that runs short then costs
+# a caveat we have already written rather than the table itself.
+CORE_MODELS = ["famamba", "vanilla_mamba", "itransformer", "dlinear"]
+EXTRA_MODELS = ["patchtst", "autoformer"]
+MULTI_SEED = ["famamba", "vanilla_mamba", "itransformer"]
+SEEDS = [2021, 2022, 2023]
+
 MAIN_BUDGET = {
     "train.epochs": 15,
     "train.patience": 4,
@@ -41,25 +51,13 @@ ABLATION_BUDGET = {
     "eval.val_max_batches": 60,
 }
 
-# The cells missing from the local sweep, most expensive first so that a
-# session that runs short loses the cheapest work rather than the costliest.
-MISSING = [
-    ("electricity", "itransformer", 720),
-    ("electricity", "famamba", 720),
-    ("electricity", "itransformer", 336),
-    ("electricity", "famamba", 336),
-    ("electricity", "itransformer", 192),
-    ("electricity", "vanilla_mamba", 720),
-    ("weather", "famamba", 720),
-]
-
 SESSION_START = time.time()
-DEADLINE = SESSION_START + 10.5 * 3600
+DEADLINE = SESSION_START + 10.8 * 3600
 
 
-def sh(*args):
+def sh(*args, check=True):
     print("$", " ".join(str(a) for a in args), flush=True)
-    subprocess.run([str(a) for a in args], check=True)
+    subprocess.run([str(a) for a in args], check=check)
 
 
 if not REPO.is_dir():
@@ -70,37 +68,61 @@ sh("git", "log", "-1", "--oneline")
 
 import torch  # noqa: E402
 
-device = "cuda" if torch.cuda.is_available() else "cpu"
-print(f"torch {torch.__version__} on {device}", flush=True)
-if device == "cuda":
-    print(torch.cuda.get_device_name(0), flush=True)
+device_name = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu"
+print(f"torch {torch.__version__} on {device_name}", flush=True)
 
 sh(sys.executable, "-m", "src.data.download", "--all")
+
+# The clone carries the committed CPU results. Keeping them would let a cell
+# trained elsewhere survive into a table that is supposed to come from one
+# machine, which is the whole point of this run.
+runs = REPO / "results" / "runs"
+cleared = 0
+for path in runs.glob("*.json"):
+    path.unlink()
+    cleared += 1
+print(f"cleared {cleared} inherited result files", flush=True)
 
 from src.config import load_config  # noqa: E402
 from src.train import pick_device, results_exist, train_one_run  # noqa: E402
 
-torch_device = pick_device(device)
+torch_device = pick_device(None)
+
+jobs = []
+for model in CORE_MODELS + EXTRA_MODELS:
+    for dataset in DATASETS:
+        for horizon in HORIZONS:
+            jobs.append((dataset, model, horizon, 2021))
+# Repeat seeds only once every model has one, so the table is never missing a
+# column because a second seed was running.
+for seed in SEEDS[1:]:
+    for model in MULTI_SEED:
+        for dataset in DATASETS:
+            for horizon in HORIZONS:
+                jobs.append((dataset, model, horizon, seed))
+
 done, failed = [], []
-for dataset, model, horizon in MISSING:
+for dataset, model, horizon, seed in jobs:
     if time.time() > DEADLINE:
         print("out of session budget", flush=True)
         break
-    cfg = load_config(dataset, model, pred_len=horizon, seed=2021,
+    cfg = load_config(dataset, model, pred_len=horizon, seed=seed,
                       overrides=dict(MAIN_BUDGET))
     if results_exist(cfg):
         continue
-    print(f"\n=== {dataset} {model} H={horizon} ===", flush=True)
+    print(f"\n=== {dataset} {model} H={horizon} seed={seed} ===", flush=True)
     started = time.time()
     try:
-        train_one_run(cfg, device=torch_device)
-        done.append((dataset, model, horizon, round(time.time() - started)))
+        # One cell per model keeps its predictions, which is what the
+        # qualitative figure is drawn from.
+        train_one_run(cfg, device=torch_device,
+                      save_predictions=(dataset == "etth1" and horizon == 96
+                                        and seed == 2021))
+        done.append((dataset, model, horizon, seed, round(time.time() - started)))
     except Exception:
         traceback.print_exc()
-        failed.append((dataset, model, horizon))
+        failed.append((dataset, model, horizon, seed))
 
-# Ablations are cheap individually but there are 24 of them; the GPU clears
-# them in the time one Electricity cell takes on the CPU.
 if time.time() < DEADLINE - 1800:
     try:
         sh(sys.executable, "-m", "scripts.run_ablations", "--all",
@@ -119,18 +141,22 @@ out = WORK / "results_out"
 out.mkdir(exist_ok=True)
 count = 0
 for path in (REPO / "results").rglob("*.json"):
+    if "runs_cpu" in path.parts:
+        continue
     shutil.copy(path, out / path.name)
     count += 1
+for path in (REPO / "results").rglob("*_pred.npz"):
+    shutil.copy(path, out / path.name)
 (out / "MANIFEST.json").write_text(json.dumps({
     "runs": count,
     "completed_here": done,
     "failed": failed,
     "session_hours": round((time.time() - SESSION_START) / 3600, 2),
-    "device": torch.cuda.get_device_name(0) if device == "cuda" else "cpu",
+    "device": device_name,
     "torch": torch.__version__,
     "protocol": MAIN_BUDGET,
 }, indent=2))
-print(f"\n{len(done)} cells completed here, {len(failed)} failed, "
+print(f"\n{len(done)} cells completed, {len(failed)} failed, "
       f"{count} result files staged", flush=True)
-for row in done:
-    print("  done:", row, flush=True)
+for row in failed:
+    print("  failed:", row, flush=True)
