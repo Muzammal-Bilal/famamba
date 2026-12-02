@@ -25,7 +25,7 @@ from analysis.literature import REFERENCES
 from . import facts as facts_module
 from .docx_helpers import (Numbering, algorithm_block, bullet, caption,
                            code_block, csv_table, equation, figure, para,
-                           setup_styles, title_block, word_count)
+                           proposition, setup_styles, title_block, word_count)
 
 ROOT = Path(__file__).resolve().parents[1]
 TABLES = ROOT / "tables"
@@ -348,7 +348,7 @@ def methodology(document, f: dict) -> None:
              int(eq("response")))
     para(document,
          f"Each mode therefore contributes a resonant peak at θ = Ω_n whose "
-         f"bandwidth is governed by the decay Δα_n. This much is known. The "
+         f"bandwidth is governed by the decay Δα_n. This much is known; the "
          f"consequence for Mamba follows from its initialisation. Mamba adopts "
          f"S4D-Real, A_n = −(n+1), so every ω_n is zero and every peak collapses "
          f"onto θ = 0. Equation ({eq('response')}) reduces to a single pole on "
@@ -357,16 +357,19 @@ def methodology(document, f: dict) -> None:
              "|H(e^{jθ})| = |C B| / √(1 − 2r cos θ + r²),    r = exp(−Δα)",
              int(eq("lowpass")))
     para(document,
-         "which is maximal at θ = 0 and decreases monotonically to θ = π. The "
-         "layer is a one-pole low-pass filter for every value of its "
-         "parameters, so no amount of training can give it a passband away from "
-         "zero. This is **Proposition 1**.")
-    para(document,
-         "**Proposition 2 (memory-bandwidth coupling).** The impulse response "
-         "r^ℓ decays to 1/e after τ = −1/ln r ≈ 1/(Δα) samples, and the "
-         "frequency at which the gain falls 3 dB below its value at zero is "
-         "obtained by solving equation ({eqn}) for θ_c. Both depend on r alone, "
-         "so they cannot be set independently:".format(eqn=eq("lowpass")))
+         "which is maximal at θ = 0 and decreases monotonically to θ = π.")
+    proposition(
+        document, "Proposition 1 (real poles are low-pass).",
+        "For every value of its parameters, a real diagonal state matrix "
+        "makes the layer's response monotone decreasing in θ, so no amount "
+        "of training can give it a passband away from zero.")
+    proposition(
+        document, "Proposition 2 (memory-bandwidth coupling).",
+        "The impulse response r^ℓ decays to 1/e after τ = −1/ln r ≈ 1/(Δα) "
+        "samples, and the frequency at which the gain falls 3 dB below its "
+        "value at zero is obtained by solving equation ({eqn}) for θ_c. Both "
+        "depend on r alone, so they cannot be set "
+        "independently:".format(eqn=eq("lowpass")))
     equation(document, "τ · θ_c ≈ 1    (constant, independent of Δα)",
              int(eq("coupling")))
     para(document,
@@ -950,9 +953,9 @@ def discussion(document, f: dict) -> None:
          f"ranking. It does mean the absolute errors sit above the published "
          f"state of the art, and none of these numbers should be read as a "
          f"state-of-the-art claim. We calibrated the cap rather than assuming "
-         f"it away: at an earlier setting of thirty steps per epoch no "
-         f"recurrent model had reached its best validation epoch, and the "
-         f"ranking inverted when the cap was raised. The reported protocol is "
+         f"it away: at thirty steps per epoch no recurrent model had reached "
+         f"its best validation epoch, and the ranking inverted when the cap "
+         f"was raised. The reported protocol is "
          f"set where every model reaches, and then passes, its validation "
          f"minimum.")
     para(document,

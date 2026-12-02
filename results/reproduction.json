@@ -1,53 +1,53 @@
 {
-  "archive": "results\\runs_cpu",
+  "archive": "results\\runs",
   "cells": [
     {
-      "cell": "ETTh1_dlinear_L96_H96_s2021",
-      "reported_mse": 0.3865596652030945,
-      "rerun_mse": 0.38655962473186173,
-      "relative_mse": 1.0469595355404182e-07,
-      "reported_mae": 0.39497923851013184,
-      "rerun_mae": 0.39497922036528965,
-      "reported_on": "cpu",
+      "cell": "ETTh1_itransformer_L96_H336_s2023",
+      "reported_mse": 0.49211889179557505,
+      "rerun_mse": 0.49159965598238925,
+      "relative_mse": 0.0010551023783933345,
+      "reported_mae": 0.4588094736259865,
+      "rerun_mae": 0.458467363185451,
+      "reported_on": "Tesla T4",
       "rerun_on": "cpu",
-      "seconds": 26
+      "seconds": 32
     },
     {
       "cell": "ETTh1_itransformer_L96_H720_s2021",
-      "reported_mse": 0.4993078112602234,
+      "reported_mse": 0.5004150510773828,
       "rerun_mse": 0.49930776665264187,
-      "relative_mse": 8.933884171547052e-08,
-      "reported_mae": 0.4806101322174072,
+      "relative_mse": 0.0022127320558344345,
+      "reported_mae": 0.48096216321889024,
       "rerun_mae": 0.4806101321743268,
-      "reported_on": "cpu",
+      "reported_on": "Tesla T4",
       "rerun_on": "cpu",
-      "seconds": 30
+      "seconds": 45
     },
     {
-      "cell": "ETTh1_vanilla_mamba_L96_H720_s2021",
-      "reported_mse": 0.5803532600402832,
-      "rerun_mse": 0.580353226364007,
-      "relative_mse": 5.802720262095834e-08,
-      "reported_mae": 0.5337826609611511,
-      "rerun_mae": 0.5337826996332671,
-      "reported_on": "cpu",
+      "cell": "ETTh1_itransformer_L96_H720_s2022",
+      "reported_mse": 0.4966153784675167,
+      "rerun_mse": 0.4949243766061926,
+      "relative_mse": 0.0034050533564672935,
+      "reported_mae": 0.48146859913611056,
+      "rerun_mae": 0.48112104085582347,
+      "reported_on": "Tesla T4",
       "rerun_on": "cpu",
-      "seconds": 418
+      "seconds": 34
     },
     {
-      "cell": "ETTh1_famamba_L96_H720_s2021",
-      "reported_mse": 0.5872138142585754,
-      "rerun_mse": 0.5872175699161452,
-      "relative_mse": 6.395724144291502e-06,
-      "reported_mae": 0.5349301099777222,
-      "rerun_mae": 0.5349313833989123,
-      "reported_on": "cpu",
+      "cell": "ETTh1_itransformer_L96_H720_s2023",
+      "reported_mse": 0.4980375023154652,
+      "rerun_mse": 0.4996331813246228,
+      "relative_mse": 0.003203933442238866,
+      "reported_mae": 0.48223246808388054,
+      "rerun_mae": 0.4827389219337617,
+      "reported_on": "Tesla T4",
       "rerun_on": "cpu",
-      "seconds": 846
+      "seconds": 29
     }
   ],
-  "worst_relative_mse": 6.395724144291502e-06,
+  "worst_relative_mse": 0.0034050533564672935,
   "tolerance": 0.005,
-  "same_device": true,
+  "same_device": false,
   "passed": true
 }

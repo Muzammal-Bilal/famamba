@@ -106,15 +106,19 @@ def title_block(document, title: str, authors: str, affiliation: str) -> None:
 #: excludes every identifier in the paper, and refusing a neighbouring ``.``
 #: or ``/`` keeps paths such as ``analysis/make_tables.py`` intact.
 _INLINE = re.compile(
-    r"\*\*(.+?)\*\*"
-    r"|\*(.+?)\*"
-    r"|(?<![\w./])(\w{1,3})_(\w)(?![\w./])",
+    r"\*\*(?P<bold>.+?)\*\*"
+    r"|\*(?P<italic>.+?)\*"
+    # The stem admits combining marks so that λ̄_n, where the macron is its
+    # own non-word codepoint, is still seen as a symbol carrying a subscript.
+    r"|(?<![\w./])(?P<stem>[\w\u0300-\u036f]{1,4})"
+    r"(?:_(?P<sub>\w)|\^(?:\((?P<supgroup>[^()]{1,12})\)|(?P<sup>\w)))"
+    r"(?!\w|\.\w|/)",
     re.DOTALL,
 )
 
 
 def _inline_runs(text: str):
-    """Split body text into ``(chunk, bold, italic, subscript)`` spans.
+    """Split body text into ``(chunk, bold, italic, script)`` spans.
 
     Splitting on ``**`` alone, as this used to, left single asterisks
     untouched, so the paper printed *initialisation* with its asterisks
@@ -123,18 +127,21 @@ def _inline_runs(text: str):
     position = 0
     for match in _INLINE.finditer(text):
         if match.start() > position:
-            yield text[position:match.start()], False, False, False
-        bold, italic, stem, script = match.groups()
-        if bold is not None:
-            yield bold, True, False, False
-        elif italic is not None:
-            yield italic, False, True, False
+            yield text[position:match.start()], False, False, None
+        group = match.groupdict()
+        if group["bold"] is not None:
+            yield group["bold"], True, False, None
+        elif group["italic"] is not None:
+            yield group["italic"], False, True, None
         else:
-            yield stem, False, False, False
-            yield script, False, False, True
+            yield group["stem"], False, False, None
+            if group["sub"] is not None:
+                yield group["sub"], False, False, "sub"
+            else:
+                yield group["supgroup"] or group["sup"], False, False, "sup"
         position = match.end()
     if position < len(text):
-        yield text[position:], False, False, False
+        yield text[position:], False, False, None
 
 
 def para(document, text: str, justify: bool = True, size: float | None = None,
@@ -143,13 +150,14 @@ def para(document, text: str, justify: bool = True, size: float | None = None,
     paragraph = document.add_paragraph()
     if justify:
         paragraph.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-    for chunk, is_bold, is_italic, is_sub in _inline_runs(text):
+    for chunk, is_bold, is_italic, script in _inline_runs(text):
         if not chunk:
             continue
         run = paragraph.add_run(chunk)
         run.bold = is_bold
         run.italic = italic or is_italic
-        run.font.subscript = is_sub
+        run.font.subscript = script == "sub"
+        run.font.superscript = script == "sup"
         if size:
             run.font.size = Pt(size)
     if space_after is not None:
@@ -160,13 +168,32 @@ def para(document, text: str, justify: bool = True, size: float | None = None,
 def bullet(document, text: str):
     paragraph = document.add_paragraph(style="List Bullet")
     paragraph.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-    for chunk, is_bold, is_italic, is_sub in _inline_runs(text):
+    for chunk, is_bold, is_italic, script in _inline_runs(text):
         if not chunk:
             continue
         run = paragraph.add_run(chunk)
         run.bold = is_bold
         run.italic = is_italic
-        run.font.subscript = is_sub
+        run.font.subscript = script == "sub"
+        run.font.superscript = script == "sup"
+    return paragraph
+
+
+def proposition(document, label: str, body: str):
+    """A formal statement, set off from the prose it sits in.
+
+    The two propositions carry the paper's claims about pole geometry and are
+    cited by number in the Discussion, so a reader has to be able to find
+    them. Left as ordinary paragraphs they were indistinguishable from the
+    argument around them, and Proposition 1 in particular read as the tail of
+    a sentence rather than a statement.
+    """
+    paragraph = para(document, f"**{label}** {body}")
+    layout = paragraph.paragraph_format
+    layout.space_before = Pt(10)
+    layout.space_after = Pt(10)
+    layout.left_indent = Inches(0.25)
+    layout.right_indent = Inches(0.25)
     return paragraph
 
 
