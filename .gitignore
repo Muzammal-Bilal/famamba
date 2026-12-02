@@ -30,3 +30,5 @@ venv/
 
 # Downloaded Kaggle kernel output; the result JSONs are merged into results/.
 kaggle/out/
+# Page renders used to proof the layout; regenerate from the PDF when needed.
+.preview/

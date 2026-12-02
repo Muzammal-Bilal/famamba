@@ -33,7 +33,14 @@ RESULT_DIR = ROOT / "results"
 
 
 def table2_datasets() -> pd.DataFrame:
-    """Dataset provenance, shape, sampling rate and split sizes."""
+    """Dataset shape, sampling rate and split sizes.
+
+    Sources go in the caption, not a column. A column holding
+    ElectricityLoadDiagrams20112014 cannot be narrower than that one token,
+    which on an eight-column table squeezed the date spans until they broke
+    mid-word. Three distinct sources cover four rows, so a sentence carries
+    them more legibly than a column can.
+    """
     rows = []
     for key in DATASET_ORDER:
         facts = DATASET_FACTS[key]
@@ -45,7 +52,6 @@ def table2_datasets() -> pd.DataFrame:
             "Span": facts["span"],
             "Split (train/val/test)": facts["split"],
             "Dominant periods (steps)": ", ".join(str(p) for p in facts["periods"]),
-            "Source": facts["source_short"],
         })
     return pd.DataFrame(rows)
 
@@ -79,6 +85,14 @@ def table3_main(agg: pd.DataFrame) -> pd.DataFrame:
     out["_d"] = out["Dataset"].map({DATASET_LABELS[k]: i
                                     for i, k in enumerate(DATASET_ORDER)})
     out = out.sort_values(["_d", "Horizon", "Metric"]).drop(columns="_d")
+
+    # Round for the page. Only the Markdown renderer did this, so the CSV the
+    # Word build reads carried full double precision and every error printed
+    # as 0.3949792271405599: unreadable, and a false claim of precision for
+    # what is a mean over three seeds.
+    for column in out.columns:
+        if column not in ("Dataset", "Horizon", "Metric"):
+            out[column] = out[column].map(lambda v: fmt(v, 4))
     return out.reset_index(drop=True)
 
 
@@ -105,8 +119,8 @@ def table4_pbse(agg: pd.DataFrame) -> pd.DataFrame:
             record = match.iloc[0]
             row = {"Dataset": DATASET_LABELS[key], "Model": MODEL_LABELS[model]}
             for band in BAND_NAMES:
-                row[f"PBSE {band}"] = record.get(f"pbse_{band}", np.nan)
-            row["HFRR high"] = record.get("hfrr_high", np.nan)
+                row[f"PBSE {band}"] = fmt(record.get(f"pbse_{band}", np.nan))
+            row["HFRR high"] = fmt(record.get("hfrr_high", np.nan))
             rows.append(row)
     return pd.DataFrame(rows)
 
@@ -137,11 +151,11 @@ def table5_ablations(frame: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame({
         "Study": cells["ablation_study"],
         "Variant": cells["ablation_description"],
-        "MSE": cells["mse"].round(4),
-        "MAE": cells["mae"].round(4),
-        "PBSE high": cells["pbse_high"].round(4),
-        "HFRR high": cells["hfrr_high"].round(4),
-        "Delta %": cells["delta_pct"].round(2),
+        "MSE": cells["mse"].map(lambda v: fmt(v, 4)),
+        "MAE": cells["mae"].map(lambda v: fmt(v, 4)),
+        "PBSE high": cells["pbse_high"].map(lambda v: fmt(v, 4)),
+        "HFRR high": cells["hfrr_high"].map(lambda v: fmt(v, 4)),
+        "Delta %": cells["delta_pct"].map(lambda v: fmt(v, 2)),
     }).reset_index(drop=True)
 
 
@@ -198,7 +212,7 @@ def table7_published(agg: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
             "Dataset": DATASET_LABELS[key],
             "Horizon": horizon,
             "Model": MODEL_LABELS.get(model, model),
-            "Published MSE": entry["mse"],
+            "Published MSE": fmt(entry["mse"], 3),
             "This paper (MSE)": fmt(our_value, 4),
             "Difference (%)": fmt(_relative(our_value, entry["mse"]), 1),
             "Why not comparable": note,
@@ -228,9 +242,11 @@ def table8_significance(agg: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
             "Cells": wilcoxon["cells"],
             "Wins / losses": wilcoxon["wins"].astype(str) + " / "
                              + wilcoxon["losses"].astype(str),
-            "Mean relative MSE gain": (100 * wilcoxon["mean_relative_gain"]).round(2),
+            "Mean relative MSE gain": (100 * wilcoxon["mean_relative_gain"]).map(
+                lambda v: fmt(v, 2)),
             "Wilcoxon p": wilcoxon["p_value"].map(lambda p: f"{p:.4f}"),
-            "Rank-biserial effect": wilcoxon["rank_biserial"].round(3),
+            "Rank-biserial effect": wilcoxon["rank_biserial"].map(
+                lambda v: fmt(v, 3)),
             "Significant (a=0.05)": wilcoxon["significant_at_0.05"].map(
                 {True: "yes", False: "no"}),
         })

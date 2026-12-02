@@ -2,27 +2,27 @@
 
 | Study | Variant | MSE | MAE | PBSE high | HFRR high | Delta % |
 | --- | --- | --- | --- | --- | --- | --- |
-| bands | 4 bands | 0.433 | 0.438 | 1.281 | 0.280 | 0.670 |
-| bands | 3 bands | 0.431 | 0.438 | 1.321 | 0.324 | 0.170 |
-| bands | 1 band | 0.423 | 0.430 | 1.260 | 0.261 | -1.620 |
-| decomp | band widths fixed at initialisation | 0.430 | 0.437 | 1.307 | 0.309 | -0.100 |
-| decomp | band centres fixed at the periodogram initialisation | 0.429 | 0.437 | 1.302 | 0.305 | -0.260 |
-| decomp | fixed moving-average trend/seasonal split (Autoformer-style) | 0.427 | 0.434 | 1.270 | 0.276 | -0.580 |
-| decomp | no decomposition; a single branch over the raw signal | 0.425 | 0.429 | 1.289 | 0.308 | -1.100 |
-| decomp | top-k FFT component selection (FEDformer-style) | 0.419 | 0.433 | 1.316 | 0.323 | -2.580 |
-| direction | bidirectional scan | 0.423 | 0.435 | 1.317 | 0.319 | -1.620 |
-| lookback | lookback 48 | 0.466 | 0.454 | 1.322 | 0.325 | 8.250 |
-| lookback | lookback 336 | 0.421 | 0.435 | 1.206 | 0.216 | -2.140 |
-| lookback | lookback 192 | 0.418 | 0.425 | 1.249 | 0.256 | -2.740 |
-| poles | complex poles with the textbook ZOH, so Omega = Delta * omega | 0.454 | 0.444 | 1.321 | 0.323 | 5.520 |
-| poles | real diagonal A (Mamba's S6) in every band branch | 0.438 | 0.443 | 1.274 | 0.279 | 1.730 |
-| poles | complex poles not tied to the band centres | 0.431 | 0.435 | 1.306 | 0.308 | 0.340 |
-| poles | pole angles fixed at initialisation rather than learned | 0.430 | 0.437 | 1.302 | 0.305 | 0.000 |
-| poles | complete model | 0.430 | 0.438 | 1.308 | 0.311 | 0.000 |
-| spectral | L2 rather than L1 on the magnitude difference | 0.495 | 0.479 | 1.581 | 0.578 | 15.100 |
-| spectral | spectral loss without per-band energy normalisation | 0.455 | 0.455 | 1.381 | 0.382 | 5.760 |
-| spectral | spectral weight 0.5 | 0.452 | 0.457 | 1.629 | 0.630 | 5.080 |
-| spectral | spectral weight 0.2 | 0.423 | 0.434 | 1.370 | 0.376 | -1.640 |
-| spectral | spectral weight 0.05 | 0.421 | 0.433 | 1.265 | 0.267 | -2.020 |
-| spectral | plain MSE, no spectral-consistency term | 0.412 | 0.429 | 1.214 | 0.216 | -4.090 |
-| tokenisation | channel-independent tokenisation | 0.399 | 0.403 | 1.063 | 0.277 | -7.300 |
+| bands | 4 bands | 0.4329 | 0.4378 | 1.2813 | 0.2801 | 0.67 |
+| bands | 3 bands | 0.4308 | 0.4379 | 1.3208 | 0.3239 | 0.17 |
+| bands | 1 band | 0.4231 | 0.4302 | 1.2601 | 0.2614 | -1.62 |
+| decomp | band widths fixed at initialisation | 0.4296 | 0.4371 | 1.3068 | 0.3095 | -0.10 |
+| decomp | band centres fixed at the periodogram initialisation | 0.4289 | 0.4366 | 1.3023 | 0.3051 | -0.26 |
+| decomp | fixed moving-average trend/seasonal split (Autoformer-style) | 0.4275 | 0.4342 | 1.2700 | 0.2756 | -0.58 |
+| decomp | no decomposition; a single branch over the raw signal | 0.4253 | 0.4295 | 1.2886 | 0.3082 | -1.10 |
+| decomp | top-k FFT component selection (FEDformer-style) | 0.4190 | 0.4327 | 1.3160 | 0.3225 | -2.58 |
+| direction | bidirectional scan | 0.4231 | 0.4352 | 1.3173 | 0.3192 | -1.62 |
+| lookback | lookback 48 | 0.4655 | 0.4535 | 1.3218 | 0.3254 | 8.25 |
+| lookback | lookback 336 | 0.4208 | 0.4353 | 1.2062 | 0.2159 | -2.14 |
+| lookback | lookback 192 | 0.4183 | 0.4250 | 1.2486 | 0.2557 | -2.74 |
+| poles | complex poles with the textbook ZOH, so Omega = Delta * omega | 0.4538 | 0.4437 | 1.3208 | 0.3234 | 5.52 |
+| poles | real diagonal A (Mamba's S6) in every band branch | 0.4375 | 0.4433 | 1.2741 | 0.2794 | 1.73 |
+| poles | complex poles not tied to the band centres | 0.4315 | 0.4352 | 1.3064 | 0.3082 | 0.34 |
+| poles | pole angles fixed at initialisation rather than learned | 0.4301 | 0.4370 | 1.3024 | 0.3055 | 0.00 |
+| poles | complete model | 0.4301 | 0.4375 | 1.3081 | 0.3108 | 0.00 |
+| spectral | L2 rather than L1 on the magnitude difference | 0.4950 | 0.4794 | 1.5811 | 0.5782 | 15.10 |
+| spectral | spectral loss without per-band energy normalisation | 0.4548 | 0.4551 | 1.3813 | 0.3819 | 5.76 |
+| spectral | spectral weight 0.5 | 0.4519 | 0.4565 | 1.6289 | 0.6304 | 5.08 |
+| spectral | spectral weight 0.2 | 0.4230 | 0.4343 | 1.3703 | 0.3756 | -1.64 |
+| spectral | spectral weight 0.05 | 0.4214 | 0.4334 | 1.2649 | 0.2674 | -2.02 |
+| spectral | plain MSE, no spectral-consistency term | 0.4125 | 0.4292 | 1.2135 | 0.2162 | -4.09 |
+| tokenisation | channel-independent tokenisation | 0.3987 | 0.4031 | 1.0626 | 0.2768 | -7.30 |

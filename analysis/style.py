@@ -26,16 +26,23 @@ OURS = "#2166ac"
 CONTROL = "#b2182b"
 NEUTRAL = "#777777"
 
+#: Width every figure is drawn at, in inches, and the width the manuscript
+#: inserts it at. Keeping the two equal is the whole point: a figure drawn
+#: 13 inches wide and placed in a 6.4-inch column is scaled to half size, and
+#: its 9 pt labels reach the page at 4.4 pt, which is why multi-panel figures
+#: have to be stacked into rows rather than laid out in one long strip.
+PAGE_WIDTH = 6.6
+
 RC = {
     "figure.dpi": 110,
-    "savefig.dpi": 300,
+    "savefig.dpi": 400,
     "savefig.bbox": "tight",
     "font.size": 9,
     "axes.titlesize": 9.5,
     "axes.labelsize": 9,
     "legend.fontsize": 8,
-    "xtick.labelsize": 8,
-    "ytick.labelsize": 8,
+    "xtick.labelsize": 8.5,
+    "ytick.labelsize": 8.5,
     "axes.grid": True,
     "grid.alpha": 0.25,
     "grid.linewidth": 0.5,

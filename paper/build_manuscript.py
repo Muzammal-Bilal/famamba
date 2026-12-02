@@ -288,8 +288,24 @@ def related_work(document, f: dict) -> None:
          f"and it states the protocol differences explicitly.")
     csv_table(document, TABLES / "table1_literature.csv",
               f"Table {tab('literature')}. Representative studies in long-horizon "
-              f"forecasting and state-space sequence modelling.",
-              font_size=6.5)
+              f"forecasting and state-space sequence modelling.")
+
+
+def _dataset_sources() -> str:
+    """Attribute each benchmark, for the Table 2 caption.
+
+    Grouped by source rather than listed per dataset: the two ETT variants
+    share one, and repeating it reads as though they were published twice.
+    """
+    from analysis.aggregate import DATASET_LABELS
+
+    grouped: dict[str, list[str]] = {}
+    for key, facts in DATASET_FACTS.items():
+        grouped.setdefault(facts["source_short"], []).append(
+            DATASET_LABELS.get(key, key))
+    parts = [f"{' and '.join(names)} from {source}"
+             for source, names in grouped.items()]
+    return "Sources: " + "; ".join(parts) + "."
 
 
 # --------------------------------------------------------------------------
@@ -567,8 +583,8 @@ def methodology(document, f: dict) -> None:
          "data, as in the cited work.")
     csv_table(document, TABLES / "table2_datasets.csv",
               f"Table {tab('datasets')}. Benchmark datasets, sampling rates and "
-              f"splits. Shapes are checked against the files on disk.",
-              font_size=7.5)
+              f"splits. Shapes are checked against the files on disk. "
+              f"{_dataset_sources()}")
 
     document.add_heading("3.8 Baselines, metrics and training setup", level=2)
     para(document,
@@ -672,7 +688,7 @@ def protocol_legend(document) -> None:
     notes = pd.read_csv(path)
     for _, row in notes.iterrows():
         para(document, f"**{row['Key']}.** {row['Protocol difference']}",
-             size=7.5, space_after=2)
+             size=8.5, space_after=2)
 
 
 def results(document, f: dict) -> None:
@@ -721,7 +737,7 @@ def results(document, f: dict) -> None:
            f"panel shows high-band retention; below one is over-smoothing.")
     csv_table(document, TABLES / "table4_pbse.csv",
               f"Table {tab('pbse')}. Per-band spectral error and high-frequency "
-              f"retention ratio, averaged over horizons.", font_size=7)
+              f"retention ratio, averaged over horizons.")
 
     document.add_heading("4.2 Forecasting accuracy", level=2)
     para(document,
@@ -745,7 +761,7 @@ def results(document, f: dict) -> None:
     csv_table(document, TABLES / "table3_main_results.csv",
               f"Table {tab('main')}. Forecasting error on the four benchmarks "
               f"with a lookback of 96. Lower is better; the best value in each "
-              f"row is bold.", font_size=6.8, bold_min_column=True)
+              f"row is bold.", bold_min_column=True)
     figure(document, FIGURES / "fig4_main_results.png",
            f"Figure {fig('main')}. Test MSE against forecast horizon. FAMamba is "
            f"drawn with a solid line and baselines dashed.")
@@ -775,7 +791,7 @@ def results(document, f: dict) -> None:
               f"published value is quoted from Liu et al. (2024), Table 10, "
               f"and was not re-run here. The final column keys each pair to "
               f"the legend below, which states why it is not directly "
-              f"comparable.", font_size=6.3)
+              f"comparable.")
     protocol_legend(document)
 
     document.add_heading("4.4 Ablations", level=2)
@@ -811,8 +827,7 @@ def results(document, f: dict) -> None:
     csv_table(document, TABLES / "table5_ablations.csv",
               f"Table {tab('ablations')}. Ablations and sensitivity studies, "
               f"each one run on ETTh1 at H=96 and seed 2021. Positive deltas "
-              f"mean the variant is worse than the complete model.",
-              font_size=6.8)
+              f"mean the variant is worse than the complete model.")
 
     document.add_heading("4.5 What the model learned", level=2)
     para(document,
@@ -865,7 +880,7 @@ def results(document, f: dict) -> None:
          f"against this implementation.")
     csv_table(document, TABLES / "table6_efficiency.csv",
               f"Table {tab('efficiency')}. Model size and wall-clock cost under "
-              f"the shared protocol.", font_size=7.5)
+              f"the shared protocol.")
 
     document.add_heading("4.7 Statistical significance", level=2)
     para(document,
@@ -889,8 +904,7 @@ def results(document, f: dict) -> None:
          f"rather than as tied.")
     csv_table(document, TABLES / "table8_significance.csv",
               f"Table {tab('significance')}. Wilcoxon signed-rank tests of "
-              f"FAMamba against each baseline over the paired cells.",
-              font_size=7.5)
+              f"FAMamba against each baseline over the paired cells.")
     figure(document, FIGURES / "fig8_efficiency.png",
            f"Figure {fig('efficiency')}. (a) Accuracy against model size. "
            f"(b) Inference latency against lookback length with O(L) and O(L²) "

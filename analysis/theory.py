@@ -266,8 +266,13 @@ def make_figure(payload: dict) -> Path:
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
+    from .style import PAGE_WIDTH
+
     FIG_DIR.mkdir(parents=True, exist_ok=True)
-    fig, axes = plt.subplots(1, 4, figsize=(16, 3.4))
+    # Two by two, at the width the manuscript actually inserts: four panels in
+    # a row get scaled to a quarter of the page and their labels with them.
+    fig, grid = plt.subplots(2, 2, figsize=(PAGE_WIDTH, 5.6))
+    axes = grid.ravel()
     theta = np.linspace(1e-3, np.pi, 1024)
 
     # (a) Real poles at three memory lengths: always low-pass, never a peak.
@@ -281,7 +286,7 @@ def make_figure(payload: dict) -> Path:
     ax.text(2 * np.pi / 24 * 1.1, -34, "daily", fontsize=8, color="0.3")
     ax.set_title("(a) Real pole: longer memory,\nmore seasonal attenuation", fontsize=9)
     ax.set_xlabel(r"$\theta$ (rad/sample)"); ax.set_ylabel("gain (dB, rel. DC)")
-    ax.set_ylim(-40, 3); ax.legend(fontsize=7, frameon=False)
+    ax.set_ylim(-40, 3); ax.legend(fontsize=7.5, frameon=False)
 
     # (b) The same memory lengths with a complex pole tuned to the daily cycle.
     ax = axes[1]
@@ -293,10 +298,11 @@ def make_figure(payload: dict) -> Path:
         ax.plot(theta, 20 * np.log10(mag / mag.max()), style, color="#2166ac",
                 label=rf"$\tau={tau}$")
     ax.axvline(omega, color="0.4", lw=0.8)
-    ax.set_title("(b) Complex pole: the peak stays\nat the band, memory only sharpens it",
+    ax.set_title("(b) Complex pole: the peak stays at\nthe band, memory only sharpens it",
                  fontsize=9)
     ax.set_xlabel(r"$\theta$ (rad/sample)"); ax.set_ylim(-40, 3)
-    ax.legend(fontsize=7, frameon=False)
+    ax.set_ylabel("gain (dB, rel. peak)")
+    ax.legend(fontsize=7.5, frameon=False)
 
     # (c) The coupling itself: cutoff versus memory for the real pole.
     ax = axes[2]
@@ -309,7 +315,7 @@ def make_figure(payload: dict) -> Path:
     ax.set_title("(c) Real poles trade memory\nagainst bandwidth one for one", fontsize=9)
     ax.set_xlabel(r"memory $\tau$ (samples)")
     ax.set_ylabel("passband edge (rad/sample)")
-    ax.legend(fontsize=7, frameon=False)
+    ax.legend(fontsize=7.5, frameon=False)
 
     # (d) Resonance drift when Delta multiplies the rotation as well as the decay.
     ax = axes[3]
@@ -326,15 +332,15 @@ def make_figure(payload: dict) -> Path:
                  r"drifts as $\Delta$ changes", fontsize=9)
     ax.set_xlabel(r"$\Delta$"); ax.set_ylabel("peak (rad/sample)")
     ax.set_ylim(-0.02, target * 1.45)
-    ax.legend(fontsize=7, frameon=False, loc="center right")
+    ax.legend(fontsize=7.5, frameon=False, loc="center right")
 
     for ax in axes:
-        ax.tick_params(labelsize=8)
+        ax.tick_params(labelsize=8.5)
         for side in ("top", "right"):
             ax.spines[side].set_visible(False)
     fig.tight_layout()
     path = FIG_DIR / "fig2_frequency_response.png"
-    fig.savefig(path, dpi=200)
+    fig.savefig(path, dpi=400)
     fig.savefig(path.with_suffix(".pdf"))
     plt.close(fig)
     return path

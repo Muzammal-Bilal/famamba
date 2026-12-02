@@ -44,7 +44,11 @@ def figure1_motivation() -> str | None:
     from src.data.dataset import load_train_series
 
     style.apply()
-    fig, axes = plt.subplots(1, 3, figsize=(13, 3.3))
+    # The spectrum needs width to show five decades, the other two panels do
+    # not, so (a) takes the full row and (b) and (c) share the one below.
+    fig, panels = plt.subplot_mosaic([["a", "a"], ["b", "c"]],
+                                     figsize=(style.PAGE_WIDTH, 5.9))
+    axes = [panels["a"], panels["b"], panels["c"]]
 
     # (a) Welch spectra of the four training splits, normalised to unit area.
     ax = axes[0]
@@ -69,9 +73,9 @@ def figure1_motivation() -> str | None:
         ax.axvline(1.0 / period, color="0.6", lw=0.7, ls=":")
     ax.set_xlabel("frequency (cycles/sample)")
     ax.set_ylabel("normalised power")
-    ax.set_title("(a) Energy is concentrated at low frequency,\n"
+    ax.set_title("(a) Energy is concentrated at low frequency, "
                  "but seasonal peaks sit well above it")
-    ax.legend(ncol=2)
+    ax.legend(ncol=4, fontsize=8)
     style.tidy(ax)
 
     # (b) The same spectra summarised into the four PBSE bands. Grouped rather
@@ -91,11 +95,13 @@ def figure1_motivation() -> str | None:
         ax.set_yscale("log")
         ax.set_ylim(1e-4, 3.0)
         ax.set_xticks(positions + 0.4 - width / 2)
-        ax.set_xticklabels([DATASET_LABELS[k] for k in keys])
+        ax.set_xticklabels([DATASET_LABELS[k] for k in keys], rotation=20,
+                           ha="right")
         ax.set_ylabel("share of total energy")
         ax.set_title("(b) The non-trend bands hold a few per cent\n"
                      "of the energy, and almost all of the shape")
-        ax.legend(ncol=4, loc="upper center", fontsize=7.5)
+        ax.legend(ncol=4, loc="upper center", fontsize=7.5,
+                  columnspacing=1.0, handlelength=1.2, handletextpad=0.4)
     style.tidy(ax)
 
     # (c) What a real one-pole filter with lookback-length memory passes.
@@ -106,21 +112,21 @@ def figure1_motivation() -> str | None:
     gain = gain / gain[0]
     ax.semilogy(theta, gain, color=style.CONTROL, label="real pole, memory 96")
     ax.fill_between(theta, 1e-3, gain, color=style.CONTROL, alpha=0.12)
-    for period, label, offset in [(144, "daily (Weather)", 1.1),
-                                  (24, "daily (ETTh1)", 1.9)]:
+    for period, label, spot in [(144, "Weather daily", (1.3, 3e-2)),
+                                (24, "ETTh1 daily", (1.5, 2e-3))]:
         omega = 2 * np.pi / period
         ax.axvline(omega, color="0.4", lw=0.8, ls=":")
         value = 1.0 / np.sqrt(1 - 2 * radius * np.cos(omega) + radius**2)
         value /= (1.0 / (1 - radius))
-        ax.annotate(f"{label}: {20*np.log10(value):.0f} dB", xy=(omega, value),
-                    xytext=(offset, value), fontsize=7.5, va="center",
+        ax.annotate(f"{label}\n{20*np.log10(value):.0f} dB", xy=(omega, value),
+                    xytext=spot, fontsize=7.5, va="center", ha="left",
                     arrowprops=dict(arrowstyle="->", lw=0.7, color="0.4"))
     ax.set_ylim(1e-4, 4)
     ax.set_xlabel(r"$\theta$ (rad/sample)")
     ax.set_ylabel("gain relative to DC")
-    ax.set_title("(c) A real-pole SSM long enough to span the\n"
-                 "lookback attenuates those peaks by 10-30 dB")
-    ax.legend(loc="upper right")
+    ax.set_title("(c) A real-pole SSM spanning the lookback\n"
+                 "attenuates those peaks by 10-30 dB")
+    ax.legend(loc="upper right", fontsize=7.5)
     style.tidy(ax)
 
     fig.tight_layout()
@@ -136,9 +142,12 @@ def figure3_architecture() -> str:
     from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 
     style.apply()
-    fig, ax = plt.subplots(figsize=(13.5, 5.6))
-    ax.set_xlim(0, 136)
-    ax.set_ylim(0, 56)
+    # Three stacked stages rather than one 13-inch strip. The page is 6.6 in
+    # wide whatever the diagram wants, and a strip that wide arrives at half
+    # scale with 4 pt labels.
+    fig, ax = plt.subplots(figsize=(style.PAGE_WIDTH, 6.6))
+    ax.set_xlim(0, 100)
+    ax.set_ylim(0, 100)
     ax.axis("off")
     ax.grid(False)
 
@@ -158,27 +167,40 @@ def figure3_architecture() -> str:
 
     pale, band, ours, head = "#eef3f8", "#dceaf5", "#cfe0ef", "#f3e6e6"
 
+    # --- heading and the two sentences a reader needs before the boxes ---
+    ax.text(0, 98.5, "Frequency-Aware Mamba (FAMamba)", fontsize=11, weight="bold")
+    ax.text(0, 95.2,
+            "Shaded blue: the two contributions. Everything else is standard. "
+            "Band $k$ receives only the\n"
+            "spectral content of its own band, and its poles sit on the unit "
+            "circle at that band's centre\n"
+            "frequency, so memory length and passband are set by separate "
+            "parameters.",
+            fontsize=7.4, color="#333333", linespacing=1.45, va="top")
+
     # --- input and normalisation ---
-    box(1.5, 23, 15, 10,
-        "Input window\n" r"$X \in \mathbb{R}^{L \times V}$" "\nL = 96", pale)
-    box(19, 23, 13, 10, "RevIN\ninstance\nnormalise", pale)
-    arrow((16.5, 28), (19, 28))
+    box(10, 73, 33, 11,
+        "Input window\n" r"$X \in \mathbb{R}^{L \times V}$,  L = 96", pale)
+    box(53, 73, 28, 11, "RevIN\ninstance normalise", pale)
+    arrow((43, 78.5), (53, 78.5))
 
     # --- decomposition ---
-    box(33.5, 20.5, 19, 15,
-        "Learnable Spectral\nDecomposition\n"
+    box(30, 55, 40, 14,
+        "Learnable Spectral Decomposition\n"
         r"$M_k = \mathrm{softmax}_k\!\left(\frac{-(f-c_k)^2}{2s_k^2}\right)$"
-        "\npartition of unity\nover rFFT bins",
+        "\npartition of unity over rFFT bins",
         band, size=7.4)
-    arrow((32, 28), (34.5, 28))
-    ax.text(43, 37.2, "learned centres $c_k$, widths $s_k$", ha="center",
-            fontsize=7.3, style="italic", color="#444444")
+    arrow((67, 73), (57, 69), rad=-0.22)
+    ax.text(14, 62, "learned centres\n$c_k$, widths $s_k$", ha="center",
+            va="center", fontsize=7.2, style="italic", color="#444444")
+    ax.text(86, 62, "one selective scan\nper band, $O(L)$ work", ha="center",
+            va="center", fontsize=7.2, style="italic", color="#444444")
 
-    # --- the three band branches ---
-    branch_y = [40, 25.5, 11]
+    # --- the three band branches, side by side under the decomposition ---
+    branch_x = [1, 35, 69]
     labels = [
         ("Trend branch  ($k=0$, DC)",
-         "real poles, " r"$\lambda=-\alpha$" "\n(long memory, no resonance)"),
+         "real poles, " r"$\lambda=-\alpha$" "\n(long memory,\nno resonance)"),
         ("Seasonal branch  $k=1$",
          "BR-S6: " r"$\bar\lambda = e^{-\Delta_t\alpha}e^{j\omega_1}$"
          "\n" r"$\omega_1$ tied to $c_1$"),
@@ -186,44 +208,33 @@ def figure3_architecture() -> str:
          "BR-S6: " r"$\bar\lambda = e^{-\Delta_t\alpha}e^{j\omega_2}$"
          "\n" r"$\omega_2$ tied to $c_2$"),
     ]
-    for index, (y, (title, body)) in enumerate(zip(branch_y, labels)):
+    for index, (x, (title, body)) in enumerate(zip(branch_x, labels)):
         face = head if index == 0 else ours
-        box(56, y - 5.5, 26, 11, f"{title}\n{body}", face, size=7.4)
-        arrow((52.5, 28), (56, y), rad=0.16 * (1 if y > 28 else -1))
-
-    ax.text(69, 51.5, "one selective scan per band, $O(L)$ work",
-            ha="center", fontsize=7.3, style="italic", color="#444444")
+        box(x, 33, 30, 15, f"{title}\n{body}", face, size=7.3)
+        arrow((50, 55), (x + 15, 48), rad=0.18 * (1 if x < 35 else -1) if x != 35 else 0)
 
     # --- fusion, head, denormalisation ---
-    box(86, 20.5, 15, 15,
-        "Band fusion\nstatic logits\n$\\times$ content gate", band, size=7.8)
-    for y in branch_y:
-        arrow((82, y), (86, 28), rad=-0.16 * (1 if y > 28 else -1))
+    box(2, 14, 29, 12,
+        "Band fusion\nstatic logits $\\times$ content gate", band, size=7.4)
+    # The two right-hand branches bow *under* the row on their way to fusion;
+    # curving them the other way routes them straight through the k=1 box.
+    for (x, target, rad) in [(branch_x[0], 10, 0.0), (branch_x[1], 17, -0.10),
+                             (branch_x[2], 24, -0.14)]:
+        arrow((x + 15, 33), (target, 26), rad=rad)
 
-    box(103.5, 23, 14, 10, "Linear head\n" r"$\to H$ steps", pale)
-    arrow((101, 28), (103.5, 28))
-    box(120, 23, 14, 10, "RevIN\ndenormalise\n" r"$\hat Y$", pale)
-    arrow((117.5, 28), (120, 28))
+    box(36, 14, 24, 12, "Linear head\n" r"$\to H$ steps", pale)
+    arrow((31, 20), (36, 20))
+    box(65, 14, 29, 12, "RevIN\ndenormalise  " r"$\hat Y$", pale)
+    arrow((60, 20), (65, 20))
 
     # --- the loss, shown as a separate path so it is clearly training-only ---
-    box(96, 3, 30, 10,
+    box(28, 0, 46, 10,
         "Loss  " r"$\mathcal{L} = \mathrm{MSE} + \lambda\,\mathcal{L}_{\mathrm{spec}}$"
         "\n" r"$\mathcal{L}_{\mathrm{spec}}$: band-normalised $L_1$ on $|\mathcal{F}|$",
-        "#f7f2e7", size=7.6)
-    arrow((127, 23), (120, 13), colour="#8a7a55", rad=0.2)
-    ax.text(133, 17.5, "training\nonly", fontsize=7, color="#8a7a55",
+        "#f7f2e7", size=7.4)
+    arrow((79, 14), (74, 7), colour="#8a7a55", rad=0.25)
+    ax.text(88, 8, "training\nonly", fontsize=7, color="#8a7a55",
             ha="center", style="italic")
-
-    # --- legend strip ---
-    ax.text(1.5, 48.5, "Frequency-Aware Mamba (FAMamba)", fontsize=11.5, weight="bold")
-    ax.text(1.5, 44.6,
-            "Shaded blue: the two contributions. Everything else is standard.",
-            fontsize=7.8, color="#444444")
-    ax.text(1.5, 7.5,
-            "Band $k$ receives only the spectral content of its own band, and its\n"
-            "poles are placed on the unit circle at that band's centre frequency,\n"
-            "so memory length and passband are set by separate parameters.",
-            fontsize=7.6, color="#333333", linespacing=1.6)
 
     return style.save(fig, FIG_DIR / "fig3_architecture.png")
 
@@ -243,9 +254,17 @@ def figure4_main(agg: pd.DataFrame) -> str | None:
 
     present = [k for k in DATASET_ORDER
                if k in table.index.get_level_values("dataset")]
-    fig, axes = plt.subplots(1, len(present), figsize=(3.4 * len(present), 3.1),
-                             squeeze=False)
-    for ax, key in zip(axes[0], present):
+    # Two columns rather than one long strip: four panels in a row have to be
+    # shrunk to a quarter of the page each, and the axis labels stop being
+    # legible well before the curves do.
+    ncols = 2 if len(present) > 2 else len(present)
+    nrows = math.ceil(len(present) / ncols)
+    fig, grid = plt.subplots(nrows, ncols, squeeze=False,
+                             figsize=(style.PAGE_WIDTH, 2.6 * nrows + 0.5))
+    axes = grid.ravel()
+    for ax in axes[len(present):]:
+        ax.axis("off")
+    for ax, key in zip(axes, present):
         block = table.loc[key]
         for model in [m for m in MODEL_ORDER if m in block.columns]:
             values = block[model]
@@ -257,12 +276,12 @@ def figure4_main(agg: pd.DataFrame) -> str | None:
         ax.set_title(DATASET_LABELS[key])
         ax.set_xlabel("forecast horizon")
         ax.set_xticks(HORIZONS)
+        ax.set_ylabel("test MSE")
         style.tidy(ax)
-    axes[0][0].set_ylabel("test MSE")
-    handles, labels = axes[0][0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="lower center", ncol=len(labels),
-               bbox_to_anchor=(0.5, -0.12))
-    fig.tight_layout()
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", ncol=3,
+               bbox_to_anchor=(0.5, -0.02))
+    fig.tight_layout(rect=(0, 0.08, 1, 1))
     return style.save(fig, FIG_DIR / "fig4_main_results.png")
 
 
@@ -282,10 +301,17 @@ def figure5_pbse(agg: pd.DataFrame) -> str | None:
     if not present:
         return None
 
-    fig, axes = plt.subplots(1, len(present) + 1,
-                             figsize=(3.1 * (len(present) + 1), 3.2), squeeze=False)
+    # One cell per dataset plus the retention panel, wrapped onto two rows so
+    # each keeps enough width for its four band labels.
+    ncols = 3 if len(present) + 1 > 4 else 2
+    nrows = math.ceil((len(present) + 1) / ncols)
+    fig, grid = plt.subplots(nrows, ncols, squeeze=False,
+                             figsize=(style.PAGE_WIDTH, 2.7 * nrows + 0.4))
+    axes = grid.ravel()
+    for ax in axes[len(present) + 1:]:
+        ax.axis("off")
 
-    for ax, key in zip(axes[0], present):
+    for ax, key in zip(axes, present):
         block = grouped[grouped["dataset"] == key]
         models = [m for m in MODEL_ORDER if m in set(block["model"])]
         width = 0.8 / max(len(models), 1)
@@ -302,11 +328,11 @@ def figure5_pbse(agg: pd.DataFrame) -> str | None:
         ax.set_xticklabels(BAND_NAMES)
         ax.set_title(DATASET_LABELS[key])
         ax.set_xlabel("frequency band")
+        ax.set_ylabel("per-band spectral error")
         style.tidy(ax)
-    axes[0][0].set_ylabel("per-band spectral error")
 
     # Final panel: high-band retention, where below 1 means over-smoothing.
-    ax = axes[0][-1]
+    ax = axes[len(present)]
     models = [m for m in MODEL_ORDER if m in set(grouped["model"])]
     for index, model in enumerate(models):
         values = grouped[grouped["model"] == model]["hfrr_high"]
@@ -322,10 +348,17 @@ def figure5_pbse(agg: pd.DataFrame) -> str | None:
     ax.set_title("Over-smoothing\n(below the line = too smooth)")
     style.tidy(ax)
 
-    handles, labels = axes[0][0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="lower center", ncol=len(labels),
-               bbox_to_anchor=(0.5, -0.14))
-    fig.tight_layout()
+    handles, labels = axes[0].get_legend_handles_labels()
+    spare = axes[len(present) + 1] if len(axes) > len(present) + 1 else None
+    if spare is not None:
+        # The grid leaves one cell empty; the legend belongs in it rather than
+        # in a band of white space under the figure.
+        spare.legend(handles, labels, loc="center", frameon=False, fontsize=8.5)
+        fig.tight_layout()
+    else:
+        fig.legend(handles, labels, loc="lower center", ncol=3,
+                   bbox_to_anchor=(0.5, -0.02))
+        fig.tight_layout(rect=(0, 0.09, 1, 1))
     return style.save(fig, FIG_DIR / "fig5_pbse.png")
 
 
@@ -348,8 +381,12 @@ def figure6_qualitative() -> str | None:
 
     style.apply()
     datasets = list(available)[:2]
-    fig, axes = plt.subplots(len(datasets), 2, figsize=(12, 3.0 * len(datasets)),
-                             squeeze=False)
+    # Stacked, not side by side: these are 96-step traces whose point is the
+    # wiggle, and halving their width is exactly what hides it.
+    rows = 2 * len(datasets)
+    fig, column = plt.subplots(rows, 1, squeeze=False,
+                               figsize=(style.PAGE_WIDTH, 2.25 * rows))
+    axes = [[column[2 * d][0], column[2 * d + 1][0]] for d in range(len(datasets))]
 
     for row, dataset in enumerate(datasets):
         paths = available[dataset]
@@ -370,16 +407,15 @@ def figure6_qualitative() -> str | None:
                         lw=1.5 if model == "famamba" else 1.0,
                         ls="-" if model == "famamba" else "--",
                         label=MODEL_LABELS[model], alpha=0.95)
-            ax.set_title(f"{dataset} - {caption}")
+            ax.set_title(f"({'ab'[col]}) {dataset} - {caption}")
             ax.set_xlabel("step ahead")
-            if col == 0:
-                ax.set_ylabel("standardised value")
+            ax.set_ylabel("standardised value")
             style.tidy(ax)
 
     handles, labels = axes[0][0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="lower center", ncol=len(labels),
-               bbox_to_anchor=(0.5, -0.06))
-    fig.tight_layout()
+    fig.legend(handles, labels, loc="lower center", ncol=3,
+               bbox_to_anchor=(0.5, -0.02))
+    fig.tight_layout(rect=(0, 0.10, 1, 1))
     return style.save(fig, FIG_DIR / "fig6_qualitative.png")
 
 
@@ -418,7 +454,11 @@ def figure7_interpretability() -> str | None:
         return None
 
     style.apply()
-    fig, axes = plt.subplots(1, 3, figsize=(13, 3.4))
+    # (a) carries four dataset rows on a symlog axis and needs the full width;
+    # (b) and (c) are compact enough to share the row beneath it.
+    fig, panels = plt.subplot_mosaic([["a", "a"], ["b", "c"]],
+                                     figsize=(style.PAGE_WIDTH, 5.7))
+    axes = [panels["a"], panels["b"], panels["c"]]
 
     # (a) Where each dataset's bands settled, against the periodogram start.
     ax = axes[0]
@@ -525,12 +565,12 @@ def _critical_difference(ax, mean_ranks: dict, cd: float, n_cells: int) -> None:
     low, high = 0.8, len(items) + 0.2
 
     ax.set_xlim(high, low)   # best rank on the left
-    ax.set_ylim(-0.7 * len(items) - 1.2, 1.9)
+    ax.set_ylim(-0.7 * len(items) - 0.45, 1.95)
     ax.axis("off")
     ax.plot([low, high], [0, 0], color="0.2", lw=1.2)
     for tick in range(int(np.ceil(low)), int(np.floor(high)) + 1):
         ax.plot([tick, tick], [0, 0.17], color="0.2", lw=1.0)
-        ax.text(tick, 0.34, str(tick), ha="center", fontsize=7.5)
+        ax.text(tick, 0.34, str(tick), ha="center", fontsize=8)
 
     for index, (name, rank) in enumerate(items):
         depth = -0.7 * (index + 1)
@@ -539,7 +579,7 @@ def _critical_difference(ax, mean_ranks: dict, cd: float, n_cells: int) -> None:
         ax.plot([rank, rank], [0, depth], color="0.45", lw=0.8)
         ax.plot([rank, edge], [depth, depth], color="0.45", lw=0.8)
         ax.text(edge, depth, f" {name} ({rank:.2f}) ",
-                ha="right" if side > 0 else "left", va="center", fontsize=7.6)
+                ha="right" if side > 0 else "left", va="center", fontsize=8)
 
     # A clique bar joins models that the post-hoc cannot separate.
     level = 0.55
@@ -553,7 +593,7 @@ def _critical_difference(ax, mean_ranks: dict, cd: float, n_cells: int) -> None:
             level += 0.3
 
     ax.plot([low + 0.1, low + 0.1 + cd], [1.55, 1.55], color="0.2", lw=1.6)
-    ax.text(low + 0.1 + cd / 2, 1.72, f"CD = {cd:.2f}", ha="center", fontsize=7.6)
+    ax.text(low + 0.1 + cd / 2, 1.72, f"CD = {cd:.2f}", ha="center", fontsize=8)
     ax.set_title(f"(c) Critical difference, {n_cells} cells", fontsize=9.5)
 
 
@@ -568,13 +608,19 @@ def figure8_efficiency(agg: pd.DataFrame) -> str | None:
         return None
 
     style.apply()
-    fig, axes = plt.subplots(1, 3, figsize=(13.5, 3.5))
+    # The critical-difference diagram hangs its model names off a rank axis
+    # and is unreadable in a third of the page, so it takes the full lower row.
+    fig, panels = plt.subplot_mosaic([["a", "b"], ["c", "c"]],
+                                     figsize=(style.PAGE_WIDTH, 6.0),
+                                     height_ratios=[1.0, 1.25])
+    axes = [panels["a"], panels["b"], panels["c"]]
 
     # (a) Accuracy against cost, where down-and-left is better.
     ax = axes[0]
     costs = {r["model"]: r for r in payload.get("cost_table", [])}
     if costs and not agg.empty:
         table = pivot_metric(agg, "mse_mean")
+        points = []
         for model in [m for m in MODEL_ORDER if m in costs and m in table.columns]:
             mean_mse = table[model].mean()
             if not np.isfinite(mean_mse):
@@ -583,9 +629,21 @@ def figure8_efficiency(agg: pd.DataFrame) -> str | None:
             ax.scatter(record["parameters"], mean_mse, s=90,
                        color=style.PALETTE[model], edgecolor="white", linewidth=0.8,
                        zorder=3, label=MODEL_LABELS[model])
-            ax.annotate(MODEL_LABELS[model].split(" (")[0],
-                        (record["parameters"], mean_mse), fontsize=7,
-                        xytext=(0, 8), textcoords="offset points", ha="center")
+            points.append((record["parameters"], mean_mse, model))
+        # Six points over two decades put several names on top of their own
+        # markers. Cycling through four placements in order of model size
+        # separates them without hand-positioning any single label, which
+        # would silently go wrong the next time the numbers change.
+        placements = [(0, 11, "center"), (0, -17, "center"),
+                      (11, -4, "left"), (-11, -4, "right")]
+        for rank, (x, y, model) in enumerate(sorted(points)):
+            dx, dy, align = placements[rank % len(placements)]
+            ax.annotate(MODEL_LABELS[model].split(" (")[0], (x, y), fontsize=7.2,
+                        xytext=(dx, dy), ha=align, zorder=4,
+                        textcoords="offset points",
+                        bbox=dict(boxstyle="round,pad=0.12", facecolor="white",
+                                  edgecolor="none", alpha=0.75))
+        ax.margins(x=0.16, y=0.18)
         ax.set_xscale("log")
         # Minor tick labels collide at this width; the decade ticks are enough
         # to read a scatter whose points are already named.
@@ -619,7 +677,8 @@ def figure8_efficiency(agg: pd.DataFrame) -> str | None:
         ax.set_xlabel("lookback length")
         ax.set_ylabel("inference (ms/batch)")
         ax.set_title("(b) Cost against sequence length")
-        ax.legend(fontsize=6.6, ncol=2)
+        ax.legend(fontsize=6.8, ncol=2, columnspacing=0.8,
+                  handlelength=1.4, handletextpad=0.4, loc="upper left")
     style.tidy(ax)
 
     # (c) The critical-difference diagram.
