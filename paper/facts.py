@@ -19,6 +19,7 @@ from analysis import stats as stats_module
 from analysis.aggregate import (DATASET_LABELS, MODEL_LABELS, MODEL_ORDER, ROOT,
                                 RUNS_DIR, aggregate_seeds, improvement_over,
                                 load_runs, main_runs, pivot_metric, rank_models)
+from analysis.dataset_facts import PUBLISHED
 from src.config import load_config
 
 PENDING = "[pending: run not yet complete]"
@@ -51,6 +52,16 @@ def _words(count: int) -> str:
     """Small integers spelled out, as the prose requires."""
     names = ["no", "one", "two", "three", "four", "five", "six", "seven"]
     return names[count] if count < len(names) else str(count)
+
+
+def _join(items: list) -> str:
+    """An English list, so generated sentences read as sentences."""
+    items = [str(i) for i in items]
+    if not items:
+        return "none"
+    if len(items) == 1:
+        return items[0]
+    return ", ".join(items[:-1]) + " and " + items[-1]
 
 
 def _english_list(items: list[str]) -> str:
@@ -141,6 +152,26 @@ def hardware_delta() -> str:
     return f"{worst:.2%}" if paired else PENDING
 
 
+def _device_name(frame: pd.DataFrame) -> str:
+    """The accelerator the runs actually used, named as a reader would name it.
+
+    The run records store the torch device string, which is "cuda" and reads
+    badly in a sentence. The accelerator model sits in the environment block,
+    so that is preferred and the bare torch string is only a fallback.
+    """
+    names = set()
+    for path in sorted(RUNS_DIR.glob("*.json")):
+        gpu = json.loads(path.read_text()).get("environment", {}).get("gpu")
+        if gpu:
+            names.add(str(gpu))
+    if len(names) == 1:
+        return f"an NVIDIA {names.pop()} GPU"
+    if names:
+        return _english_list(sorted(names))
+    device = frame["device"].mode()
+    return str(device.iloc[0]) if len(device) else PENDING
+
+
 def protocol_facts(frame: pd.DataFrame) -> dict:
     """What budget the runs actually used, read back from the records."""
     if frame.empty:
@@ -171,7 +202,7 @@ def protocol_facts(frame: pd.DataFrame) -> dict:
         "batches_per_epoch": str(int(main["batches_per_epoch"].median())),
         "epoch_cap": str(int(main["epochs_run"].max())),
         "mean_epochs_run": f"{main['epochs_run'].mean():.1f}",
-        "device": main["device"].mode().iloc[0] if not main.empty else PENDING,
+        "device": _device_name(frame),
         "total_gpu_hours": f"{main['train_seconds'].sum() / 3600:.1f}",
         "learning_rate": f"{base.get_path('train.lr'):g}",
         "batch_size": str(int(base.get_path("train.batch_size"))),
@@ -222,6 +253,11 @@ def results_facts(agg: pd.DataFrame) -> dict:
             top = min(others, key=others.get)
             facts["mean_rank_best_baseline"] = _num(others[top], 2)
             facts["best_rank_baseline"] = MODEL_LABELS.get(top, top)
+        # Where we finish in the ordering, written out, so the abstract cannot
+        # keep claiming a position the ranking no longer supports.
+        position = list(ranks["model"]).index("famamba") + 1
+        facts["rank_ordinal_ours"] = ["", "first", "second", "third", "fourth",
+                                      "fifth", "sixth"][position]
 
     # The single headline cell, quoted in the abstract.
     for key in ["etth1", "weather"]:
@@ -258,8 +294,8 @@ def spectral_facts(agg: pd.DataFrame) -> dict:
         theirs_h = grouped.loc["vanilla_mamba", "hfrr_high"]
         out["hfrr_high_recovered"] = _signed(
             (abs(theirs_h - 1.0) - abs(ours_h - 1.0)) / abs(theirs_h - 1.0),
-            better="of that shortfall closed",
-            worse="further from the signal's own energy")
+            better="closer to the signal's own high-band energy",
+            worse="further from the signal's own high-band energy")
         out["hfrr_high_ratio"] = _num(ours_h / theirs_h, 2)
     else:
         out["pbse_high_reduction"] = PENDING
@@ -278,8 +314,17 @@ def significance_facts(agg: pd.DataFrame) -> dict:
         out["wilcoxon_summary"] = PENDING
         out["n_significant"] = PENDING
     else:
+        # Split by direction. A test being significant says only that the two
+        # models differ; counting those as wins would report every loss as a
+        # victory, so the sign of the gain decides which side a baseline falls.
         significant = wilcoxon[wilcoxon["significant_at_0.05"]]
+        better = significant[significant["mean_relative_gain"] > 0]
+        worse = significant[significant["mean_relative_gain"] <= 0]
         out["n_significant"] = f"{len(significant)} of {len(wilcoxon)}"
+        out["n_significantly_better"] = f"{len(better)} of {len(wilcoxon)}"
+        out["n_significantly_worse"] = f"{len(worse)} of {len(wilcoxon)}"
+        out["significantly_better_names"] = _join(list(better["baseline"]))
+        out["significantly_worse_names"] = _join(list(worse["baseline"]))
         out["wilcoxon_summary"] = "; ".join(
             f"{row.baseline} (p = {row.p_value:.3f})"
             for row in wilcoxon.itertuples()
@@ -321,6 +366,8 @@ def ablation_facts(frame: pd.DataFrame) -> dict:
         "topk_cost": cost("topk_fft"),
         "bidirectional_cost": cost("bidirectional"),
         "channel_independent_cost": cost("channel_independent"),
+        "spectral_l2_cost": cost("spectral_l2"),
+        "unnormalised_cost": cost("unnormalised_spectral"),
         "full_mse": _num(base, 4),
     }
     bands = {tag: means[tag] for tag in ["bands_1", "bands_3", "bands_4", "full"]
@@ -331,6 +378,34 @@ def ablation_facts(frame: pd.DataFrame) -> dict:
                                "bands_4": "4", "full": "2"}[best]
     else:
         out["best_n_bands"] = PENDING
+    return out
+
+
+def published_gap_facts(agg: pd.DataFrame) -> dict:
+    """How closely our harness reproduces each baseline's published number.
+
+    This is the only direct evidence about whether the reduced budget, rather
+    than the models, explains the headline table. It is computed from the same
+    quoted values the comparison table uses.
+    """
+    keys = ["dlinear", "itransformer", "patchtst", "autoformer"]
+    if agg.empty:
+        return {f"published_gap_{k}": PENDING for k in keys}
+    ours = pivot_metric(agg, "mse_mean")
+    gaps: dict[str, list[float]] = {}
+    for entry in PUBLISHED:
+        cell = (entry["dataset"], entry["pred_len"])
+        model = entry["model"]
+        if cell not in ours.index or model not in ours.columns:
+            continue
+        value = ours.loc[cell, model]
+        if np.isfinite(value) and entry["mse"]:
+            gaps.setdefault(model, []).append((value - entry["mse"]) / entry["mse"])
+    out = {}
+    for model in keys:
+        out[f"published_gap_{model}"] = (
+            _signed(-np.mean(gaps[model]), better="below", worse="above")
+            if gaps.get(model) else PENDING)
     return out
 
 
@@ -353,6 +428,13 @@ def efficiency_facts() -> dict:
     if "famamba" in costs and "patchtst" in costs:
         ratio = costs["patchtst"]["parameters"] / costs["famamba"]["parameters"]
         out["params_ratio"] = f"{ratio:.1f}x"
+    if "famamba" in costs and "vanilla_mamba" in costs:
+        # Stated against the real-pole control because that is the comparison
+        # the architecture is responsible for: same harness, one recurrence
+        # per band instead of one in total.
+        ratio = (costs["famamba"]["inference_ms"]
+                 / costs["vanilla_mamba"]["inference_ms"])
+        out["latency_ratio_vs_mamba"] = f"{ratio:.1f} times"
 
     # Empirical scaling exponent: a straight line on a log-log plot of latency
     # against length, which is what "linear in L" means operationally.
@@ -381,6 +463,7 @@ def collect() -> Facts:
     facts.update(spectral_facts(agg))
     facts.update(significance_facts(agg))
     facts.update(ablation_facts(frame))
+    facts.update(published_gap_facts(agg))
     facts.update(efficiency_facts())
     return facts
 

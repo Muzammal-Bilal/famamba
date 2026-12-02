@@ -347,11 +347,15 @@ STUDIES: list[dict[str, str]] = [
 
 
 def comparison_table() -> pd.DataFrame:
-    """Table 1: the literature comparison required by the rubric."""
+    """Table 1: the literature comparison required by the rubric.
+
+    The rubric asks for method, datasets, principal results and limitations.
+    The family of each study is left out: it is implicit in the method column
+    and the table has to fit a single-column page.
+    """
     rows = [
         {
             "Study": entry["study"],
-            "Family": entry["family"],
             "Method": entry["method"],
             "Datasets": entry["datasets"],
             "Principal result (as reported by the authors)": entry["result"],

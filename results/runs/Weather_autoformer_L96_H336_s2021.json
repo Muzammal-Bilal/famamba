@@ -1,0 +1,168 @@
+{
+  "name": "Weather_autoformer_L96_H336_s2021",
+  "dataset": "Weather",
+  "model": "autoformer",
+  "seq_len": 96,
+  "pred_len": 336,
+  "seed": 2021,
+  "tag": "",
+  "smoke": false,
+  "test": {
+    "mse": 0.3067036351340724,
+    "mae": 0.3254714164340919,
+    "pbse_trend": 0.3884788226459369,
+    "hfrr_trend": 0.9644198868907011,
+    "pbse_low": 1.0106460022365549,
+    "hfrr_low": 0.011973949273493675,
+    "pbse_mid": 1.0022706355328983,
+    "hfrr_mid": 0.0027704716690640663,
+    "pbse_high": 1.0011407420190985,
+    "hfrr_high": 0.0013948782408485178
+  },
+  "val": {
+    "mse": 0.7408055966256685,
+    "mae": 0.4911069311213092,
+    "pbse_trend": 0.8914371693844454,
+    "hfrr_trend": 0.7785159931165108,
+    "pbse_low": 1.0087060935821113,
+    "hfrr_low": 0.009239057423518717,
+    "pbse_mid": 1.0032170714503088,
+    "hfrr_mid": 0.003725664267252285,
+    "pbse_high": 1.0018631992456923,
+    "hfrr_high": 0.0025022794811435647
+  },
+  "best_epoch": 0,
+  "epochs_run": 5,
+  "max_batches": 150,
+  "batches_per_epoch": 150,
+  "history": [
+    {
+      "epoch": 0,
+      "batches": 150,
+      "train_loss": 0.7980888247489929,
+      "val_mse": 0.741763915418554,
+      "val_mae": 0.49098373178948435,
+      "seconds": 8.099957466125488
+    },
+    {
+      "epoch": 1,
+      "batches": 150,
+      "train_loss": 0.7798668809731801,
+      "val_mse": 0.7448253356423171,
+      "val_mae": 0.4934491154224499,
+      "seconds": 8.09626317024231
+    },
+    {
+      "epoch": 2,
+      "batches": 150,
+      "train_loss": 0.7508747927347819,
+      "val_mse": 0.7436293000605134,
+      "val_mae": 0.4896433697680222,
+      "seconds": 8.109896659851074
+    },
+    {
+      "epoch": 3,
+      "batches": 150,
+      "train_loss": 0.7462272878487904,
+      "val_mse": 0.7536745082306907,
+      "val_mae": 0.4931496025173547,
+      "seconds": 8.11709213256836
+    },
+    {
+      "epoch": 4,
+      "batches": 150,
+      "train_loss": 0.7290417909622192,
+      "val_mse": 0.779650961812854,
+      "val_mae": 0.5041887929280963,
+      "seconds": 8.12081003189087
+    }
+  ],
+  "n_parameters": 473556,
+  "train_seconds": 62.6934916973114,
+  "seconds_per_epoch": 8.10880389213562,
+  "device": "cuda",
+  "environment": {
+    "python": "3.13.16",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0",
+    "gpu": "Tesla T4"
+  },
+  "config": {
+    "data": {
+      "root": "./dataset",
+      "seq_len": 96,
+      "pred_len": 336,
+      "features": "M",
+      "scale": true,
+      "name": "Weather",
+      "file": "weather/weather.csv",
+      "loader": "custom",
+      "n_vars": 21,
+      "freq_hours": 0.16666667,
+      "known_periods": [
+        144,
+        1008
+      ]
+    },
+    "train": {
+      "epochs": 15,
+      "patience": 4,
+      "batch_size": 32,
+      "max_batches": 150,
+      "lr": 0.0005,
+      "weight_decay": 0.0,
+      "lr_schedule": "cosine",
+      "grad_clip": 5.0,
+      "num_workers": 0,
+      "amp": false,
+      "seed": 2021
+    },
+    "eval": {
+      "pbse_bands": [
+        [
+          0.0,
+          0.1
+        ],
+        [
+          0.1,
+          0.3
+        ],
+        [
+          0.3,
+          0.6
+        ],
+        [
+          0.6,
+          1.0
+        ]
+      ],
+      "pbse_band_names": [
+        "trend",
+        "low",
+        "mid",
+        "high"
+      ],
+      "val_max_batches": 120
+    },
+    "log": {
+      "results_dir": "./results/runs",
+      "checkpoint_dir": "./checkpoints",
+      "save_checkpoint": false,
+      "verbose": true
+    },
+    "model": {
+      "channel_mixing": true,
+      "name": "autoformer",
+      "d_model": 128,
+      "n_layers": 2,
+      "n_heads": 8,
+      "d_ff": 256,
+      "dropout": 0.1,
+      "moving_avg": 25,
+      "factor": 3
+    },
+    "loss": {
+      "spectral_weight": 0.0
+    }
+  }
+}

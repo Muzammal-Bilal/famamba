@@ -386,6 +386,25 @@ def figure6_qualitative() -> str | None:
 # --------------------------------------------------------------------------
 # Figure 7: what the decomposition learned
 # --------------------------------------------------------------------------
+def _initial_centres(record: dict) -> list[float]:
+    """Where the bands started, recomputed from the run's own configuration.
+
+    The run records store where the bands ended up but not where they began.
+    The starting point is a deterministic function of the training split, so
+    it is recovered by calling the same helper training called rather than
+    being approximated here; a dataset that cannot be loaded simply yields no
+    hollow markers.
+    """
+    from src.config import Config
+    from src.train import _initial_band_centres
+
+    try:
+        centres = _initial_band_centres(Config(record["config"]))
+    except Exception:
+        return []
+    return [] if centres is None else [float(c) for c in centres]
+
+
 def figure7_interpretability() -> str | None:
     """Learned band centres and pole placement, read back from the run records."""
     import matplotlib.pyplot as plt
@@ -409,7 +428,7 @@ def figure7_interpretability() -> str | None:
             continue
         bands = matching[0]["bands"]
         centres = bands.get("centres") or []
-        initial = bands.get("init_centres") or []
+        initial = _initial_centres(matching[0])
         for position, centre in enumerate(centres):
             ax.scatter(centre, index, s=45, color=style.BAND_COLOURS[position % 4],
                        zorder=3, edgecolor="white", linewidth=0.6)
@@ -427,20 +446,26 @@ def figure7_interpretability() -> str | None:
 
     # (b) Band widths, which control how selective each branch is.
     ax = axes[1]
-    labels, widths, colours = [], [], []
+    # Bars are grouped by dataset with one tick per dataset rather than one per
+    # bar: four datasets times three bands is more labels than the panel width
+    # can show, and the band a bar belongs to is already given by its colour.
+    positions, widths, colours, ticks = [], [], [], []
+    cursor = 0
     for key in DATASET_ORDER:
         matching = [r for r in records if str(r["dataset"]).lower() == key]
-        if not matching:
+        band_widths = matching[0]["bands"].get("widths") if matching else None
+        if not band_widths:
             continue
-        for position, width in enumerate(matching[0]["bands"].get("widths") or []):
-            labels.append(f"{DATASET_LABELS[key]}\nband {position}")
+        for position, width in enumerate(band_widths):
+            positions.append(cursor + position)
             widths.append(width)
             colours.append(style.BAND_COLOURS[position % 4])
+        ticks.append((cursor + (len(band_widths) - 1) / 2, DATASET_LABELS[key]))
+        cursor += len(band_widths) + 1  # a blank slot separates the groups
     if widths:
-        ax.bar(range(len(widths)), widths, color=colours, edgecolor="white",
-               linewidth=0.5)
-        ax.set_xticks(range(len(widths)))
-        ax.set_xticklabels(labels, fontsize=6.4)
+        ax.bar(positions, widths, color=colours, edgecolor="white", linewidth=0.5)
+        ax.set_xticks([t for t, _ in ticks])
+        ax.set_xticklabels([label for _, label in ticks], fontsize=8)
     ax.set_ylabel("band width (normalised frequency)")
     ax.set_title("(b) Learned band widths")
     style.tidy(ax)
@@ -451,15 +476,20 @@ def figure7_interpretability() -> str | None:
     ax.plot(np.cos(circle), np.sin(circle), color="0.75", lw=0.8)
     ax.axhline(0, color="0.85", lw=0.6)
     ax.axvline(0, color="0.85", lw=0.6)
+    # The poles are read back per band as the radius and angle of every state,
+    # rather than reconstructed from the band centre, so a branch that stayed
+    # on the real axis is visible as such instead of being drawn where the
+    # band says it should have gone.
     first = records[0]["bands"]
-    for position, (centre, radius) in enumerate(
-            zip(first.get("centres") or [], first.get("radii") or [])):
-        angle = 2 * np.pi * centre
-        for sign in (1, -1):
-            ax.scatter(radius * np.cos(angle), sign * radius * np.sin(angle),
-                       s=48, color=style.BAND_COLOURS[position % 4], zorder=3,
-                       edgecolor="white", linewidth=0.6,
-                       label=f"band {position}" if sign == 1 else None)
+    for position, band in enumerate(first.get("poles") or []):
+        radii = np.atleast_1d(band.get("radius", []))
+        angles = np.atleast_1d(band.get("angle", []))
+        for index, (radius, angle) in enumerate(zip(radii, angles)):
+            for sign in (1, -1):
+                ax.scatter(radius * np.cos(angle), sign * radius * np.sin(angle),
+                           s=48, color=style.BAND_COLOURS[position % 4], zorder=3,
+                           edgecolor="white", linewidth=0.6,
+                           label=f"band {position}" if sign == 1 and index == 0 else None)
     ax.set_aspect("equal")
     ax.set_xlim(-1.15, 1.15)
     ax.set_ylim(-1.15, 1.15)
@@ -519,6 +549,7 @@ def _critical_difference(ax, mean_ranks: dict, cd: float, n_cells: int) -> None:
 
 def figure8_efficiency(agg: pd.DataFrame) -> str | None:
     import matplotlib.pyplot as plt
+    import matplotlib.ticker as mticker
 
     path = ROOT / "results" / "efficiency" / "efficiency.json"
     payload = json.loads(path.read_text()) if path.exists() else {}
@@ -546,6 +577,9 @@ def figure8_efficiency(agg: pd.DataFrame) -> str | None:
                         (record["parameters"], mean_mse), fontsize=7,
                         xytext=(0, 8), textcoords="offset points", ha="center")
         ax.set_xscale("log")
+        # Minor tick labels collide at this width; the decade ticks are enough
+        # to read a scatter whose points are already named.
+        ax.xaxis.set_minor_formatter(mticker.NullFormatter())
         ax.set_xlabel("trainable parameters")
         ax.set_ylabel("mean MSE over all cells")
         ax.set_title("(a) Accuracy against model size")

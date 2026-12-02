@@ -1,0 +1,268 @@
+{
+  "name": "Weather_famamba_L96_H192_s2022",
+  "dataset": "Weather",
+  "model": "famamba",
+  "seq_len": 96,
+  "pred_len": 192,
+  "seed": 2022,
+  "tag": "",
+  "smoke": false,
+  "test": {
+    "mse": 0.22974710566117135,
+    "mae": 0.2731690793433528,
+    "pbse_trend": 0.27637072530812573,
+    "hfrr_trend": 0.9405108998758002,
+    "pbse_low": 0.9975229444681225,
+    "hfrr_low": 0.050908997445879914,
+    "pbse_mid": 1.0170050111592075,
+    "hfrr_mid": 0.04677787692673226,
+    "pbse_high": 1.0258858779601865,
+    "hfrr_high": 0.044011519984156366
+  },
+  "val": {
+    "mse": 0.49062837938756204,
+    "mae": 0.3348867850412332,
+    "pbse_trend": 0.5439908065936389,
+    "hfrr_trend": 0.8855483242987598,
+    "pbse_low": 0.9804757046306817,
+    "hfrr_low": 0.049767540948839624,
+    "pbse_mid": 1.00079284626449,
+    "hfrr_mid": 0.05946955738968778,
+    "pbse_high": 1.0152122653799893,
+    "hfrr_high": 0.058177779382311674
+  },
+  "best_epoch": 3,
+  "epochs_run": 8,
+  "max_batches": 150,
+  "batches_per_epoch": 150,
+  "history": [
+    {
+      "epoch": 0,
+      "batches": 150,
+      "train_loss": 0.6701134435335795,
+      "val_mse": 0.5235925143830187,
+      "val_mae": 0.3628361921589383,
+      "seconds": 22.53024959564209
+    },
+    {
+      "epoch": 1,
+      "batches": 150,
+      "train_loss": 0.5834847456216812,
+      "val_mse": 0.5006513734971207,
+      "val_mae": 0.34345876603492864,
+      "seconds": 22.627971649169922
+    },
+    {
+      "epoch": 2,
+      "batches": 150,
+      "train_loss": 0.609046749273936,
+      "val_mse": 0.49509365545139206,
+      "val_mae": 0.34187766465456376,
+      "seconds": 22.665831089019775
+    },
+    {
+      "epoch": 3,
+      "batches": 150,
+      "train_loss": 0.5532061570882797,
+      "val_mse": 0.4901786769497064,
+      "val_mae": 0.33679460106796305,
+      "seconds": 22.96063208580017
+    },
+    {
+      "epoch": 4,
+      "batches": 150,
+      "train_loss": 0.5676857409874598,
+      "val_mse": 0.49908405186295307,
+      "val_mae": 0.34085844537342236,
+      "seconds": 22.622721433639526
+    },
+    {
+      "epoch": 5,
+      "batches": 150,
+      "train_loss": 0.5425682697693507,
+      "val_mse": 0.49904751661787167,
+      "val_mae": 0.33925824954776723,
+      "seconds": 22.77924108505249
+    },
+    {
+      "epoch": 6,
+      "batches": 150,
+      "train_loss": 0.4995752646525701,
+      "val_mse": 0.5098885401272012,
+      "val_mae": 0.346361053928796,
+      "seconds": 22.75408148765564
+    },
+    {
+      "epoch": 7,
+      "batches": 150,
+      "train_loss": 0.5213229173421859,
+      "val_mse": 0.5082281580426038,
+      "val_mae": 0.3465041661848052,
+      "seconds": 22.771157264709473
+    }
+  ],
+  "n_parameters": 67660,
+  "train_seconds": 233.51010251045227,
+  "seconds_per_epoch": 22.713985711336136,
+  "device": "cuda",
+  "environment": {
+    "python": "3.13.16",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0",
+    "gpu": "Tesla T4"
+  },
+  "config": {
+    "data": {
+      "root": "./dataset",
+      "seq_len": 96,
+      "pred_len": 192,
+      "features": "M",
+      "scale": true,
+      "name": "Weather",
+      "file": "weather/weather.csv",
+      "loader": "custom",
+      "n_vars": 21,
+      "freq_hours": 0.16666667,
+      "known_periods": [
+        144,
+        1008
+      ]
+    },
+    "train": {
+      "epochs": 15,
+      "patience": 4,
+      "batch_size": 32,
+      "max_batches": 150,
+      "lr": 0.0005,
+      "weight_decay": 0.0,
+      "lr_schedule": "cosine",
+      "grad_clip": 5.0,
+      "num_workers": 0,
+      "amp": false,
+      "seed": 2022
+    },
+    "eval": {
+      "pbse_bands": [
+        [
+          0.0,
+          0.1
+        ],
+        [
+          0.1,
+          0.3
+        ],
+        [
+          0.3,
+          0.6
+        ],
+        [
+          0.6,
+          1.0
+        ]
+      ],
+      "pbse_band_names": [
+        "trend",
+        "low",
+        "mid",
+        "high"
+      ],
+      "val_max_batches": 120
+    },
+    "log": {
+      "results_dir": "./results/runs",
+      "checkpoint_dir": "./checkpoints",
+      "save_checkpoint": false,
+      "verbose": true
+    },
+    "model": {
+      "channel_mixing": true,
+      "name": "famamba",
+      "d_model": 64,
+      "n_layers": 1,
+      "d_state": 2,
+      "d_conv": 4,
+      "expand": 1,
+      "dropout": 0.1,
+      "n_bands": 2,
+      "head_dim": 32,
+      "bidirectional": false,
+      "chunk_size": 8,
+      "grad_checkpoint": false,
+      "lsd": {
+        "enabled": true,
+        "mode": "learnable",
+        "init_from_periodogram": true,
+        "learn_centers": true,
+        "learn_widths": true,
+        "min_width": 0.01
+      },
+      "brs6": {
+        "complex_poles": true,
+        "decouple_delta": true,
+        "lock_resonance": true,
+        "learn_omega": true,
+        "dt_min": 0.001,
+        "dt_max": 0.1
+      }
+    },
+    "loss": {
+      "spectral_weight": 0.1,
+      "spectral_norm": "l1",
+      "energy_weighted_bands": true
+    }
+  },
+  "bands": {
+    "centres": [
+      0.0,
+      0.013608740642666817,
+      0.03515923395752907
+    ],
+    "widths": [
+      0.01877552457153797,
+      0.02003093808889389,
+      0.11831260472536087
+    ],
+    "periods": [
+      Infinity,
+      73.48218518212839,
+      28.44203036983
+    ],
+    "gates": [
+      0.5053983330726624,
+      0.13385538756847382,
+      0.36074626445770264
+    ],
+    "poles": [
+      {
+        "radius": [
+          0.9903311729431152,
+          0.9807060956954956
+        ],
+        "angle": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "radius": [
+          0.9951074123382568,
+          0.9950776100158691
+        ],
+        "angle": [
+          0.049430616199970245,
+          0.1125272884964943
+        ]
+      },
+      {
+        "radius": [
+          0.9950077533721924,
+          0.9950794577598572
+        ],
+        "angle": [
+          0.11045599728822708,
+          0.33384349942207336
+        ]
+      }
+    ]
+  }
+}

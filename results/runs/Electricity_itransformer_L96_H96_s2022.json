@@ -1,0 +1,246 @@
+{
+  "name": "Electricity_itransformer_L96_H96_s2022",
+  "dataset": "Electricity",
+  "model": "itransformer",
+  "seq_len": 96,
+  "pred_len": 96,
+  "seed": 2022,
+  "tag": "",
+  "smoke": false,
+  "test": {
+    "mse": 0.15738072450875396,
+    "mae": 0.25341694092277656,
+    "pbse_trend": 0.12725255254021403,
+    "hfrr_trend": 0.9545371616347259,
+    "pbse_low": 0.24369115444694478,
+    "hfrr_low": 0.7479459517290431,
+    "pbse_mid": 0.4693111864219979,
+    "hfrr_mid": 0.4602116265049711,
+    "pbse_high": 0.8076511071399202,
+    "hfrr_high": 0.12770473819109082
+  },
+  "val": {
+    "mse": 0.13825099710738592,
+    "mae": 0.23246321619419916,
+    "pbse_trend": 0.11528981999800972,
+    "hfrr_trend": 0.9879103449410752,
+    "pbse_low": 0.23070372387775884,
+    "hfrr_low": 0.7810062834153088,
+    "pbse_mid": 0.4874975437697253,
+    "hfrr_mid": 0.45881639710164746,
+    "pbse_high": 0.8332983186330828,
+    "hfrr_high": 0.11844133251046705
+  },
+  "best_epoch": 14,
+  "epochs_run": 15,
+  "max_batches": 150,
+  "batches_per_epoch": 150,
+  "history": [
+    {
+      "epoch": 0,
+      "batches": 150,
+      "train_loss": 0.30478319734334947,
+      "val_mse": 0.19284836940378708,
+      "val_mae": 0.28077135834003836,
+      "seconds": 6.2211503982543945
+    },
+    {
+      "epoch": 1,
+      "batches": 150,
+      "train_loss": 0.22105111092329024,
+      "val_mse": 0.17815809141232028,
+      "val_mae": 0.2647556939278814,
+      "seconds": 6.8682286739349365
+    },
+    {
+      "epoch": 2,
+      "batches": 150,
+      "train_loss": 0.20729115545749666,
+      "val_mse": 0.16874880522405855,
+      "val_mae": 0.25789863534902807,
+      "seconds": 6.114492893218994
+    },
+    {
+      "epoch": 3,
+      "batches": 150,
+      "train_loss": 0.19740050931771597,
+      "val_mse": 0.16125295462468295,
+      "val_mae": 0.25312195567068957,
+      "seconds": 6.08859920501709
+    },
+    {
+      "epoch": 4,
+      "batches": 150,
+      "train_loss": 0.1888214010000229,
+      "val_mse": 0.1529951646032028,
+      "val_mae": 0.24659589045905644,
+      "seconds": 6.073866128921509
+    },
+    {
+      "epoch": 5,
+      "batches": 150,
+      "train_loss": 0.18078893025716145,
+      "val_mse": 0.14839255799961773,
+      "val_mae": 0.24251841991910816,
+      "seconds": 6.020540237426758
+    },
+    {
+      "epoch": 6,
+      "batches": 150,
+      "train_loss": 0.17811019122600555,
+      "val_mse": 0.14525100160101134,
+      "val_mae": 0.23958688432470848,
+      "seconds": 6.019988775253296
+    },
+    {
+      "epoch": 7,
+      "batches": 150,
+      "train_loss": 0.17487226059039435,
+      "val_mse": 0.1433174881213038,
+      "val_mae": 0.23777288463857316,
+      "seconds": 6.020698308944702
+    },
+    {
+      "epoch": 8,
+      "batches": 150,
+      "train_loss": 0.17100761036078135,
+      "val_mse": 0.1427400405635196,
+      "val_mae": 0.23801192251844625,
+      "seconds": 6.059484004974365
+    },
+    {
+      "epoch": 9,
+      "batches": 150,
+      "train_loss": 0.16958259026209513,
+      "val_mse": 0.14099689911904092,
+      "val_mae": 0.23565872530250373,
+      "seconds": 6.112822771072388
+    },
+    {
+      "epoch": 10,
+      "batches": 150,
+      "train_loss": 0.16714752127726873,
+      "val_mse": 0.1401870962604249,
+      "val_mae": 0.2346109433160512,
+      "seconds": 6.136950731277466
+    },
+    {
+      "epoch": 11,
+      "batches": 150,
+      "train_loss": 0.16604578713576,
+      "val_mse": 0.13887438758344633,
+      "val_mae": 0.2331311671151946,
+      "seconds": 6.127918720245361
+    },
+    {
+      "epoch": 12,
+      "batches": 150,
+      "train_loss": 0.16661804993947346,
+      "val_mse": 0.13883437994714506,
+      "val_mae": 0.23306260445180924,
+      "seconds": 6.098346948623657
+    },
+    {
+      "epoch": 13,
+      "batches": 150,
+      "train_loss": 0.1654224655032158,
+      "val_mse": 0.13840235135702597,
+      "val_mae": 0.2325554953528862,
+      "seconds": 6.077131509780884
+    },
+    {
+      "epoch": 14,
+      "batches": 150,
+      "train_loss": 0.16531878779331843,
+      "val_mse": 0.13825099710738592,
+      "val_mae": 0.23246321619419916,
+      "seconds": 6.076359510421753
+    }
+  ],
+  "n_parameters": 290402,
+  "train_seconds": 132.78616523742676,
+  "seconds_per_epoch": 6.14110525449117,
+  "device": "cuda",
+  "environment": {
+    "python": "3.13.16",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0",
+    "gpu": "Tesla T4"
+  },
+  "config": {
+    "data": {
+      "root": "./dataset",
+      "seq_len": 96,
+      "pred_len": 96,
+      "features": "M",
+      "scale": true,
+      "name": "Electricity",
+      "file": "electricity/electricity.csv",
+      "loader": "custom",
+      "n_vars": 321,
+      "freq_hours": 1.0,
+      "known_periods": [
+        24,
+        168
+      ]
+    },
+    "train": {
+      "epochs": 15,
+      "patience": 4,
+      "batch_size": 32,
+      "max_batches": 150,
+      "lr": 0.0005,
+      "weight_decay": 0.0,
+      "lr_schedule": "cosine",
+      "grad_clip": 5.0,
+      "num_workers": 0,
+      "amp": false,
+      "seed": 2022
+    },
+    "eval": {
+      "pbse_bands": [
+        [
+          0.0,
+          0.1
+        ],
+        [
+          0.1,
+          0.3
+        ],
+        [
+          0.3,
+          0.6
+        ],
+        [
+          0.6,
+          1.0
+        ]
+      ],
+      "pbse_band_names": [
+        "trend",
+        "low",
+        "mid",
+        "high"
+      ],
+      "val_max_batches": 120
+    },
+    "log": {
+      "results_dir": "./results/runs",
+      "checkpoint_dir": "./checkpoints",
+      "save_checkpoint": false,
+      "verbose": true
+    },
+    "model": {
+      "channel_mixing": true,
+      "name": "itransformer",
+      "d_model": 128,
+      "n_layers": 2,
+      "n_heads": 8,
+      "d_ff": 256,
+      "dropout": 0.1
+    },
+    "loss": {
+      "spectral_weight": 0.0
+    }
+  }
+}

@@ -40,14 +40,11 @@ HORIZONS = [96, 192, 336, 720]
 BAND_NAMES = ["trend", "low", "mid", "high"]
 
 #: Baselines kept out of the headline table, with the reason the paper gives.
-#: These are named rather than inferred from how much of the grid they cover,
-#: because a coverage rule cannot tell a baseline we chose not to run from one
-#: whose runs are still in flight, and it fires the moment the cheapest model
-#: finishes -- which would silently reduce the table to that one model.
-EXCLUDED_FROM_MAIN = {
-    "autoformer": "628 s/epoch at H=720 on the available CPU, ~15 h for the grid",
-    "patchtst": "2,603 s/epoch on Electricity's 321 channel-independent series",
-}
+#: Empty once the whole grid was rerun on one GPU: the only reason anything was
+#: ever excluded was CPU cost. Named rather than inferred from how much of the
+#: grid a model covers, because a coverage rule cannot tell a baseline we chose
+#: not to run from one whose runs are still in flight.
+EXCLUDED_FROM_MAIN: dict[str, str] = {}
 
 
 def load_runs(runs_dir: Path = RUNS_DIR) -> pd.DataFrame:

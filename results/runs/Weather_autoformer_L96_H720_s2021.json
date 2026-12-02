@@ -1,0 +1,184 @@
+{
+  "name": "Weather_autoformer_L96_H720_s2021",
+  "dataset": "Weather",
+  "model": "autoformer",
+  "seq_len": 96,
+  "pred_len": 720,
+  "seed": 2021,
+  "tag": "",
+  "smoke": false,
+  "test": {
+    "mse": 0.3749276952384151,
+    "mae": 0.3677727199082493,
+    "pbse_trend": 0.4965554500556907,
+    "hfrr_trend": 0.9553886332531721,
+    "pbse_low": 1.0046340751941465,
+    "hfrr_low": 0.005007349546774493,
+    "pbse_mid": 1.0012833170538946,
+    "hfrr_mid": 0.0016910810836902818,
+    "pbse_high": 1.0006516427744416,
+    "hfrr_high": 0.0009674530601946618
+  },
+  "val": {
+    "mse": 0.8402523201827699,
+    "mae": 0.5494648512115483,
+    "pbse_trend": 1.113944945415765,
+    "hfrr_trend": 0.7943931674590775,
+    "pbse_low": 1.0034727500110265,
+    "hfrr_low": 0.00413473993810476,
+    "pbse_mid": 1.0020267230519495,
+    "hfrr_mid": 0.002443731966910348,
+    "pbse_high": 1.001646124440782,
+    "hfrr_high": 0.002022981946786592
+  },
+  "best_epoch": 2,
+  "epochs_run": 7,
+  "max_batches": 150,
+  "batches_per_epoch": 150,
+  "history": [
+    {
+      "epoch": 0,
+      "batches": 150,
+      "train_loss": 0.8630830943584442,
+      "val_mse": 0.8410426906344969,
+      "val_mae": 0.551690750134292,
+      "seconds": 14.563962697982788
+    },
+    {
+      "epoch": 1,
+      "batches": 150,
+      "train_loss": 0.8139389868577321,
+      "val_mse": 0.8419655939009788,
+      "val_mae": 0.5514496433914816,
+      "seconds": 14.563316822052002
+    },
+    {
+      "epoch": 2,
+      "batches": 150,
+      "train_loss": 0.8318966432412466,
+      "val_mse": 0.8400083516270886,
+      "val_mae": 0.5494300885805178,
+      "seconds": 14.600005626678467
+    },
+    {
+      "epoch": 3,
+      "batches": 150,
+      "train_loss": 0.8267045573393503,
+      "val_mse": 0.8484445796252476,
+      "val_mae": 0.5516801431661379,
+      "seconds": 14.648234367370605
+    },
+    {
+      "epoch": 4,
+      "batches": 150,
+      "train_loss": 0.8135410439968109,
+      "val_mse": 0.8637791390537249,
+      "val_mae": 0.5589820388551672,
+      "seconds": 14.640341758728027
+    },
+    {
+      "epoch": 5,
+      "batches": 150,
+      "train_loss": 0.8219348013401031,
+      "val_mse": 0.8578702551955281,
+      "val_mae": 0.5581902356201579,
+      "seconds": 14.626512289047241
+    },
+    {
+      "epoch": 6,
+      "batches": 150,
+      "train_loss": 0.8060230382283529,
+      "val_mse": 0.8543558041627198,
+      "val_mae": 0.5530413420277824,
+      "seconds": 14.644114255905151
+    }
+  ],
+  "n_parameters": 473556,
+  "train_seconds": 144.61626434326172,
+  "seconds_per_epoch": 14.612355402537755,
+  "device": "cuda",
+  "environment": {
+    "python": "3.13.16",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0",
+    "gpu": "Tesla T4"
+  },
+  "config": {
+    "data": {
+      "root": "./dataset",
+      "seq_len": 96,
+      "pred_len": 720,
+      "features": "M",
+      "scale": true,
+      "name": "Weather",
+      "file": "weather/weather.csv",
+      "loader": "custom",
+      "n_vars": 21,
+      "freq_hours": 0.16666667,
+      "known_periods": [
+        144,
+        1008
+      ]
+    },
+    "train": {
+      "epochs": 15,
+      "patience": 4,
+      "batch_size": 32,
+      "max_batches": 150,
+      "lr": 0.0005,
+      "weight_decay": 0.0,
+      "lr_schedule": "cosine",
+      "grad_clip": 5.0,
+      "num_workers": 0,
+      "amp": false,
+      "seed": 2021
+    },
+    "eval": {
+      "pbse_bands": [
+        [
+          0.0,
+          0.1
+        ],
+        [
+          0.1,
+          0.3
+        ],
+        [
+          0.3,
+          0.6
+        ],
+        [
+          0.6,
+          1.0
+        ]
+      ],
+      "pbse_band_names": [
+        "trend",
+        "low",
+        "mid",
+        "high"
+      ],
+      "val_max_batches": 120
+    },
+    "log": {
+      "results_dir": "./results/runs",
+      "checkpoint_dir": "./checkpoints",
+      "save_checkpoint": false,
+      "verbose": true
+    },
+    "model": {
+      "channel_mixing": true,
+      "name": "autoformer",
+      "d_model": 128,
+      "n_layers": 2,
+      "n_heads": 8,
+      "d_ff": 256,
+      "dropout": 0.1,
+      "moving_avg": 25,
+      "factor": 3
+    },
+    "loss": {
+      "spectral_weight": 0.0
+    }
+  }
+}

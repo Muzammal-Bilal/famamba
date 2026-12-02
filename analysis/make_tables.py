@@ -131,6 +131,9 @@ def table5_ablations(frame: pd.DataFrame) -> pd.DataFrame:
     cells = cells.sort_values(["ablation_study", "delta_mse"],
                               ascending=[True, False])
 
+    # The absolute delta and the cell count are dropped: the percentage says
+    # the same thing as the former, and every variant is one cell, which the
+    # caption states once instead of repeating down a column.
     return pd.DataFrame({
         "Study": cells["ablation_study"],
         "Variant": cells["ablation_description"],
@@ -138,9 +141,7 @@ def table5_ablations(frame: pd.DataFrame) -> pd.DataFrame:
         "MAE": cells["mae"].round(4),
         "PBSE high": cells["pbse_high"].round(4),
         "HFRR high": cells["hfrr_high"].round(4),
-        "Delta MSE vs full": cells["delta_mse"].round(4),
         "Delta %": cells["delta_pct"].round(2),
-        "Cells": cells["n_cells"],
     }).reset_index(drop=True)
 
 
@@ -198,13 +199,24 @@ def table7_published(agg: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
             "Horizon": horizon,
             "Model": MODEL_LABELS.get(model, model),
             "Published MSE": entry["mse"],
-            "Source": entry["source"],
             "This paper (MSE)": fmt(our_value, 4),
+            "Difference (%)": fmt(_relative(our_value, entry["mse"]), 1),
             "Why not comparable": note,
         })
+    # Every quoted number comes from one place, so naming it per row repeated
+    # the same six words 32 times. It is stated once in the caption instead.
+    sources = sorted({entry["source"] for entry in PUBLISHED})
     legend = pd.DataFrame(
         [{"Key": note, "Protocol difference": text} for text, note in keys.items()])
+    legend.attrs["sources"] = sources
     return pd.DataFrame(rows), legend
+
+
+def _relative(ours: float, published: float) -> float:
+    """Percentage by which our run misses the published number."""
+    if not np.isfinite(ours) or not published:
+        return float("nan")
+    return 100.0 * (ours - published) / published
 
 
 def table8_significance(agg: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:

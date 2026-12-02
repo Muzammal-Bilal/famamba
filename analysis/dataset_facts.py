@@ -106,9 +106,9 @@ _ITRANSFORMER_TABLE10 = {
 # wording is per-model because the reasons differ in kind.
 _PROTOCOL_NOTES = {
     "itransformer": ("Published run uses the authors' per-dataset hyperparameters, "
-                     "full-length epochs on GPU and their own iTransformer "
+                     "full-length epochs and their own iTransformer "
                      "implementation; ours uses one shared configuration under the "
-                     "reduced CPU budget of Section 4.2."),
+                     "reduced budget of Section 3.8."),
     "patchtst": ("Published run uses a 3-layer channel-independent PatchTST with "
                  "per-dataset patch length and full-length training; ours is a "
                  "reimplementation with shared hyperparameters and the reduced "

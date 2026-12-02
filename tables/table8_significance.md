@@ -2,6 +2,8 @@
 
 | Baseline | Cells | Wins / losses | Mean relative MSE gain | Wilcoxon p | Rank-biserial effect | Significant (a=0.05) |
 | --- | --- | --- | --- | --- | --- | --- |
-| DLinear | 13 | 4 / 9 | -5.430 | 0.0215 | -0.714 | yes |
-| iTransformer | 13 | 0 / 13 | -8.440 | 0.0002 | -1.000 | yes |
-| Mamba (real poles) | 13 | 6 / 7 | 1.270 | 0.6848 | 0.143 | no |
+| DLinear | 16 | 4 / 12 | -7.620 | 0.0042 | -0.779 | yes |
+| Autoformer | 16 | 15 / 1 | 20.800 | 0.0001 | 0.985 | yes |
+| PatchTST | 16 | 0 / 16 | -14.450 | 0.0000 | -1.000 | yes |
+| iTransformer | 16 | 0 / 16 | -13.540 | 0.0000 | -1.000 | yes |
+| Mamba (real poles) | 16 | 6 / 10 | -2.570 | 0.0443 | -0.574 | yes |

@@ -1,0 +1,178 @@
+{
+  "name": "ETTh1_vanilla_mamba_L96_H192_s2023",
+  "dataset": "ETTh1",
+  "model": "vanilla_mamba",
+  "seq_len": 96,
+  "pred_len": 192,
+  "seed": 2023,
+  "tag": "",
+  "smoke": false,
+  "test": {
+    "mse": 0.5023264166429299,
+    "mae": 0.4818415318792915,
+    "pbse_trend": 0.33896458406151664,
+    "hfrr_trend": 0.8743015309783206,
+    "pbse_low": 0.5854542174227905,
+    "hfrr_low": 0.4229396721076882,
+    "pbse_mid": 1.0676940245194804,
+    "hfrr_mid": 0.1411167385113139,
+    "pbse_high": 1.2448992894921813,
+    "hfrr_high": 0.24631452129315964
+  },
+  "val": {
+    "mse": 1.0585960429796752,
+    "mae": 0.6940759156027203,
+    "pbse_trend": 0.7144921116990545,
+    "hfrr_trend": 0.8729648022110174,
+    "pbse_low": 0.6689278198878957,
+    "hfrr_low": 0.4068145214321477,
+    "pbse_mid": 1.1001530035734473,
+    "hfrr_mid": 0.15415930454178056,
+    "pbse_high": 1.2408719768635532,
+    "hfrr_high": 0.24351027933420186
+  },
+  "best_epoch": 1,
+  "epochs_run": 6,
+  "max_batches": 150,
+  "batches_per_epoch": 150,
+  "history": [
+    {
+      "epoch": 0,
+      "batches": 150,
+      "train_loss": 0.4959586876630783,
+      "val_mse": 1.0707360517436337,
+      "val_mae": 0.6929689806693103,
+      "seconds": 5.141684293746948
+    },
+    {
+      "epoch": 1,
+      "batches": 150,
+      "train_loss": 0.4181137333313624,
+      "val_mse": 1.0585960429796752,
+      "val_mae": 0.6940759156027203,
+      "seconds": 5.305216550827026
+    },
+    {
+      "epoch": 2,
+      "batches": 150,
+      "train_loss": 0.3682149757941564,
+      "val_mse": 1.0992994449659186,
+      "val_mae": 0.7135182880253736,
+      "seconds": 5.348974943161011
+    },
+    {
+      "epoch": 3,
+      "batches": 150,
+      "train_loss": 0.3293482518196106,
+      "val_mse": 1.108141174315393,
+      "val_mae": 0.7129505061510487,
+      "seconds": 5.316558837890625
+    },
+    {
+      "epoch": 4,
+      "batches": 150,
+      "train_loss": 0.3095605997244517,
+      "val_mse": 1.1286297748606005,
+      "val_mae": 0.7215319103372089,
+      "seconds": 5.384077072143555
+    },
+    {
+      "epoch": 5,
+      "batches": 150,
+      "train_loss": 0.2956299245357513,
+      "val_mse": 1.1353390944931023,
+      "val_mae": 0.7221853983307466,
+      "seconds": 5.234408140182495
+    }
+  ],
+  "n_parameters": 51413,
+  "train_seconds": 40.619144678115845,
+  "seconds_per_epoch": 5.28848663965861,
+  "device": "cuda",
+  "environment": {
+    "python": "3.13.16",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0",
+    "gpu": "Tesla T4"
+  },
+  "config": {
+    "data": {
+      "root": "./dataset",
+      "seq_len": 96,
+      "pred_len": 192,
+      "features": "M",
+      "scale": true,
+      "name": "ETTh1",
+      "file": "ETT-small/ETTh1.csv",
+      "loader": "ett_hour",
+      "n_vars": 7,
+      "freq_hours": 1.0,
+      "known_periods": [
+        24,
+        168
+      ]
+    },
+    "train": {
+      "epochs": 15,
+      "patience": 4,
+      "batch_size": 32,
+      "max_batches": 150,
+      "lr": 0.0005,
+      "weight_decay": 0.0,
+      "lr_schedule": "cosine",
+      "grad_clip": 5.0,
+      "num_workers": 0,
+      "amp": false,
+      "seed": 2023
+    },
+    "eval": {
+      "pbse_bands": [
+        [
+          0.0,
+          0.1
+        ],
+        [
+          0.1,
+          0.3
+        ],
+        [
+          0.3,
+          0.6
+        ],
+        [
+          0.6,
+          1.0
+        ]
+      ],
+      "pbse_band_names": [
+        "trend",
+        "low",
+        "mid",
+        "high"
+      ],
+      "val_max_batches": 120
+    },
+    "log": {
+      "results_dir": "./results/runs",
+      "checkpoint_dir": "./checkpoints",
+      "save_checkpoint": false,
+      "verbose": true
+    },
+    "model": {
+      "channel_mixing": true,
+      "name": "vanilla_mamba",
+      "d_model": 64,
+      "n_layers": 2,
+      "d_state": 8,
+      "d_conv": 4,
+      "expand": 1,
+      "dropout": 0.1,
+      "head_dim": 32,
+      "chunk_size": 8,
+      "grad_checkpoint": false
+    },
+    "loss": {
+      "spectral_weight": 0.0
+    }
+  }
+}

@@ -1,0 +1,176 @@
+{
+  "name": "ETTm1_autoformer_L96_H720_s2021",
+  "dataset": "ETTm1",
+  "model": "autoformer",
+  "seq_len": 96,
+  "pred_len": 720,
+  "seed": 2021,
+  "tag": "",
+  "smoke": false,
+  "test": {
+    "mse": 0.7197781915240983,
+    "mae": 0.5605617283115044,
+    "pbse_trend": 0.5047846780101068,
+    "hfrr_trend": 0.660507310858929,
+    "pbse_low": 1.009898880488596,
+    "hfrr_low": 0.06354267411923986,
+    "pbse_mid": 1.003708110094212,
+    "hfrr_mid": 0.020704491255613782,
+    "pbse_high": 1.0011764737821565,
+    "hfrr_high": 0.011047791715925358
+  },
+  "val": {
+    "mse": 1.2875715296658534,
+    "mae": 0.7880360869065438,
+    "pbse_trend": 0.8110248088972302,
+    "hfrr_trend": 0.8638789587941662,
+    "pbse_low": 1.019447835159209,
+    "hfrr_low": 0.060742739929014085,
+    "pbse_mid": 1.0024010822517138,
+    "hfrr_mid": 0.01534573547797389,
+    "pbse_high": 1.0001984219828128,
+    "hfrr_high": 0.009242398987005336
+  },
+  "best_epoch": 1,
+  "epochs_run": 6,
+  "max_batches": 150,
+  "batches_per_epoch": 150,
+  "history": [
+    {
+      "epoch": 0,
+      "batches": 150,
+      "train_loss": 0.6233035719394684,
+      "val_mse": 1.3105869407348376,
+      "val_mae": 0.799681458899874,
+      "seconds": 14.421857357025146
+    },
+    {
+      "epoch": 1,
+      "batches": 150,
+      "train_loss": 0.611126780907313,
+      "val_mse": 1.2922079730124298,
+      "val_mae": 0.7893343833712216,
+      "seconds": 14.417839527130127
+    },
+    {
+      "epoch": 2,
+      "batches": 150,
+      "train_loss": 0.6017889817555745,
+      "val_mse": 1.3046597591828288,
+      "val_mae": 0.7989644055554732,
+      "seconds": 14.43076229095459
+    },
+    {
+      "epoch": 3,
+      "batches": 150,
+      "train_loss": 0.5986460717519124,
+      "val_mse": 1.3116178105061334,
+      "val_mae": 0.803668771029222,
+      "seconds": 14.459984064102173
+    },
+    {
+      "epoch": 4,
+      "batches": 150,
+      "train_loss": 0.5929289648930232,
+      "val_mse": 1.2930405316819702,
+      "val_mae": 0.7929816339136192,
+      "seconds": 14.455495357513428
+    },
+    {
+      "epoch": 5,
+      "batches": 150,
+      "train_loss": 0.5893408604462942,
+      "val_mse": 1.3069225863737912,
+      "val_mae": 0.7960960429979687,
+      "seconds": 14.431728839874268
+    }
+  ],
+  "n_parameters": 466332,
+  "train_seconds": 141.6686396598816,
+  "seconds_per_epoch": 14.436277906099955,
+  "device": "cuda",
+  "environment": {
+    "python": "3.13.16",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0",
+    "gpu": "Tesla T4"
+  },
+  "config": {
+    "data": {
+      "root": "./dataset",
+      "seq_len": 96,
+      "pred_len": 720,
+      "features": "M",
+      "scale": true,
+      "name": "ETTm1",
+      "file": "ETT-small/ETTm1.csv",
+      "loader": "ett_minute",
+      "n_vars": 7,
+      "freq_hours": 0.25,
+      "known_periods": [
+        96,
+        672
+      ]
+    },
+    "train": {
+      "epochs": 15,
+      "patience": 4,
+      "batch_size": 32,
+      "max_batches": 150,
+      "lr": 0.0005,
+      "weight_decay": 0.0,
+      "lr_schedule": "cosine",
+      "grad_clip": 5.0,
+      "num_workers": 0,
+      "amp": false,
+      "seed": 2021
+    },
+    "eval": {
+      "pbse_bands": [
+        [
+          0.0,
+          0.1
+        ],
+        [
+          0.1,
+          0.3
+        ],
+        [
+          0.3,
+          0.6
+        ],
+        [
+          0.6,
+          1.0
+        ]
+      ],
+      "pbse_band_names": [
+        "trend",
+        "low",
+        "mid",
+        "high"
+      ],
+      "val_max_batches": 120
+    },
+    "log": {
+      "results_dir": "./results/runs",
+      "checkpoint_dir": "./checkpoints",
+      "save_checkpoint": false,
+      "verbose": true
+    },
+    "model": {
+      "channel_mixing": true,
+      "name": "autoformer",
+      "d_model": 128,
+      "n_layers": 2,
+      "n_heads": 8,
+      "d_ff": 256,
+      "dropout": 0.1,
+      "moving_avg": 25,
+      "factor": 3
+    },
+    "loss": {
+      "spectral_weight": 0.0
+    }
+  }
+}

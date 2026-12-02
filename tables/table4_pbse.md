@@ -3,18 +3,26 @@
 | Dataset | Model | PBSE trend | PBSE low | PBSE mid | PBSE high | HFRR high |
 | --- | --- | --- | --- | --- | --- | --- |
 | ETTh1 | DLinear | 0.281 | 0.554 | 0.868 | 1.025 | 0.104 |
-| ETTh1 | iTransformer | 0.288 | 0.563 | 0.950 | 1.106 | 0.139 |
-| ETTh1 | Mamba (real poles) | 0.355 | 0.611 | 1.107 | 1.310 | 0.313 |
-| ETTh1 | FAMamba (ours) | 0.321 | 0.667 | 1.212 | 1.409 | 0.411 |
+| ETTh1 | Autoformer | 0.348 | 0.970 | 1.065 | 1.029 | 0.037 |
+| ETTh1 | PatchTST | 0.304 | 0.551 | 0.861 | 0.985 | 0.130 |
+| ETTh1 | iTransformer | 0.285 | 0.564 | 0.949 | 1.100 | 0.136 |
+| ETTh1 | Mamba (real poles) | 0.327 | 0.618 | 1.113 | 1.315 | 0.317 |
+| ETTh1 | FAMamba (ours) | 0.350 | 0.679 | 1.209 | 1.377 | 0.382 |
 | ETTm1 | DLinear | 0.303 | 0.825 | 1.026 | 1.065 | 0.105 |
-| ETTm1 | iTransformer | 0.302 | 0.899 | 1.071 | 1.133 | 0.176 |
-| ETTm1 | Mamba (real poles) | 0.331 | 0.940 | 1.093 | 1.151 | 0.187 |
-| ETTm1 | FAMamba (ours) | 0.306 | 1.075 | 1.309 | 1.319 | 0.378 |
+| ETTm1 | Autoformer | 0.442 | 1.064 | 1.053 | 1.028 | 0.044 |
+| ETTm1 | PatchTST | 0.283 | 0.800 | 1.001 | 1.028 | 0.079 |
+| ETTm1 | iTransformer | 0.297 | 0.878 | 1.036 | 1.075 | 0.118 |
+| ETTm1 | Mamba (real poles) | 0.321 | 0.931 | 1.105 | 1.166 | 0.200 |
+| ETTm1 | FAMamba (ours) | 0.317 | 1.095 | 1.323 | 1.326 | 0.381 |
 | Weather | DLinear | 0.335 | 0.996 | 1.033 | 1.064 | 0.085 |
-| Weather | iTransformer | 0.321 | 0.986 | 1.007 | 1.022 | 0.042 |
-| Weather | Mamba (real poles) | 0.334 | 0.999 | 1.015 | 1.030 | 0.043 |
-| Weather | FAMamba (ours) | 0.329 | 1.004 | 1.022 | 1.030 | 0.044 |
+| Weather | Autoformer | 0.365 | 1.011 | 1.003 | 1.002 | 0.003 |
+| Weather | PatchTST | 0.308 | 0.983 | 1.002 | 1.015 | 0.037 |
+| Weather | iTransformer | 0.320 | 0.986 | 1.007 | 1.023 | 0.043 |
+| Weather | Mamba (real poles) | 0.335 | 0.997 | 1.016 | 1.032 | 0.046 |
+| Weather | FAMamba (ours) | 0.332 | 1.004 | 1.022 | 1.029 | 0.045 |
 | Electricity | DLinear | 0.204 | 0.254 | 0.526 | 0.919 | 0.152 |
-| Electricity | iTransformer | 0.127 | 0.243 | 0.470 | 0.805 | 0.128 |
-| Electricity | Mamba (real poles) | 0.190 | 0.323 | 0.746 | 1.020 | 0.030 |
-| Electricity | FAMamba (ours) | 0.189 | 0.311 | 0.697 | 1.060 | 0.138 |
+| Electricity | Autoformer | 0.340 | 0.600 | 0.854 | 1.012 | 0.063 |
+| Electricity | PatchTST | 0.176 | 0.237 | 0.463 | 0.706 | 0.282 |
+| Electricity | iTransformer | 0.168 | 0.244 | 0.491 | 0.851 | 0.103 |
+| Electricity | Mamba (real poles) | 0.189 | 0.319 | 0.748 | 1.019 | 0.030 |
+| Electricity | FAMamba (ours) | 0.197 | 0.309 | 0.698 | 1.061 | 0.139 |

@@ -1,0 +1,194 @@
+{
+  "name": "ETTm1_vanilla_mamba_L96_H336_s2022",
+  "dataset": "ETTm1",
+  "model": "vanilla_mamba",
+  "seq_len": 96,
+  "pred_len": 336,
+  "seed": 2022,
+  "tag": "",
+  "smoke": false,
+  "test": {
+    "mse": 0.41662058138276825,
+    "mae": 0.4196356415196485,
+    "pbse_trend": 0.30096731282691225,
+    "hfrr_trend": 0.9162693390245393,
+    "pbse_low": 0.886859429579354,
+    "hfrr_low": 0.1670131642643997,
+    "pbse_mid": 1.0787642901904593,
+    "hfrr_mid": 0.2196978330849632,
+    "pbse_high": 1.1598680564329809,
+    "hfrr_high": 0.24649677779258156
+  },
+  "val": {
+    "mse": 0.6655520646225599,
+    "mae": 0.5425198424478335,
+    "pbse_trend": 0.4129450656675645,
+    "hfrr_trend": 0.952180430174086,
+    "pbse_low": 0.8973987512787075,
+    "hfrr_low": 0.14578579870833772,
+    "pbse_mid": 1.0317859232323114,
+    "hfrr_mid": 0.15562704842918743,
+    "pbse_high": 1.1060004458674064,
+    "hfrr_high": 0.1915605567478636
+  },
+  "best_epoch": 3,
+  "epochs_run": 8,
+  "max_batches": 150,
+  "batches_per_epoch": 150,
+  "history": [
+    {
+      "epoch": 0,
+      "batches": 150,
+      "train_loss": 0.4673099899291992,
+      "val_mse": 0.7155020895846549,
+      "val_mae": 0.5623811209116559,
+      "seconds": 5.259851455688477
+    },
+    {
+      "epoch": 1,
+      "batches": 150,
+      "train_loss": 0.41110383212566376,
+      "val_mse": 0.7059566749099437,
+      "val_mae": 0.558506307619118,
+      "seconds": 5.462890863418579
+    },
+    {
+      "epoch": 2,
+      "batches": 150,
+      "train_loss": 0.3821891178687414,
+      "val_mse": 0.6933267382565151,
+      "val_mae": 0.5544895164578022,
+      "seconds": 5.272072792053223
+    },
+    {
+      "epoch": 3,
+      "batches": 150,
+      "train_loss": 0.37298506756623584,
+      "val_mse": 0.6838823450783725,
+      "val_mae": 0.549035106538943,
+      "seconds": 5.303385496139526
+    },
+    {
+      "epoch": 4,
+      "batches": 150,
+      "train_loss": 0.3628663975993792,
+      "val_mse": 0.6908426377390545,
+      "val_mae": 0.5567283978593357,
+      "seconds": 5.314898252487183
+    },
+    {
+      "epoch": 5,
+      "batches": 150,
+      "train_loss": 0.35206692457199096,
+      "val_mse": 0.685314498188066,
+      "val_mae": 0.550975944837988,
+      "seconds": 5.239104509353638
+    },
+    {
+      "epoch": 6,
+      "batches": 150,
+      "train_loss": 0.34822529514630635,
+      "val_mse": 0.6999460491817201,
+      "val_mae": 0.5565862890190632,
+      "seconds": 5.304337501525879
+    },
+    {
+      "epoch": 7,
+      "batches": 150,
+      "train_loss": 0.3429856177171071,
+      "val_mse": 0.6917874558982936,
+      "val_mae": 0.5548742079056933,
+      "seconds": 5.355134963989258
+    }
+  ],
+  "n_parameters": 65381,
+  "train_seconds": 66.24920177459717,
+  "seconds_per_epoch": 5.31395947933197,
+  "device": "cuda",
+  "environment": {
+    "python": "3.13.16",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0",
+    "gpu": "Tesla T4"
+  },
+  "config": {
+    "data": {
+      "root": "./dataset",
+      "seq_len": 96,
+      "pred_len": 336,
+      "features": "M",
+      "scale": true,
+      "name": "ETTm1",
+      "file": "ETT-small/ETTm1.csv",
+      "loader": "ett_minute",
+      "n_vars": 7,
+      "freq_hours": 0.25,
+      "known_periods": [
+        96,
+        672
+      ]
+    },
+    "train": {
+      "epochs": 15,
+      "patience": 4,
+      "batch_size": 32,
+      "max_batches": 150,
+      "lr": 0.0005,
+      "weight_decay": 0.0,
+      "lr_schedule": "cosine",
+      "grad_clip": 5.0,
+      "num_workers": 0,
+      "amp": false,
+      "seed": 2022
+    },
+    "eval": {
+      "pbse_bands": [
+        [
+          0.0,
+          0.1
+        ],
+        [
+          0.1,
+          0.3
+        ],
+        [
+          0.3,
+          0.6
+        ],
+        [
+          0.6,
+          1.0
+        ]
+      ],
+      "pbse_band_names": [
+        "trend",
+        "low",
+        "mid",
+        "high"
+      ],
+      "val_max_batches": 120
+    },
+    "log": {
+      "results_dir": "./results/runs",
+      "checkpoint_dir": "./checkpoints",
+      "save_checkpoint": false,
+      "verbose": true
+    },
+    "model": {
+      "channel_mixing": true,
+      "name": "vanilla_mamba",
+      "d_model": 64,
+      "n_layers": 2,
+      "d_state": 8,
+      "d_conv": 4,
+      "expand": 1,
+      "dropout": 0.1,
+      "head_dim": 32,
+      "chunk_size": 8,
+      "grad_checkpoint": false
+    },
+    "loss": {
+      "spectral_weight": 0.0
+    }
+  }
+}

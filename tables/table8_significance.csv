@@ -1,4 +1,6 @@
 Baseline,Cells,Wins / losses,Mean relative MSE gain,Wilcoxon p,Rank-biserial effect,Significant (a=0.05)
-DLinear,13,4 / 9,-5.43,0.0215,-0.714,yes
-iTransformer,13,0 / 13,-8.44,0.0002,-1.0,yes
-Mamba (real poles),13,6 / 7,1.27,0.6848,0.143,no
+DLinear,16,4 / 12,-7.62,0.0042,-0.779,yes
+Autoformer,16,15 / 1,20.8,0.0001,0.985,yes
+PatchTST,16,0 / 16,-14.45,0.0000,-1.0,yes
+iTransformer,16,0 / 16,-13.54,0.0000,-1.0,yes
+Mamba (real poles),16,6 / 10,-2.57,0.0443,-0.574,yes
