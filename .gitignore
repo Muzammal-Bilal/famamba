@@ -4,9 +4,11 @@ __pycache__/
 .pytest_cache/
 .ipynb_checkpoints/
 
-# Datasets are downloaded on demand; never commit them.
-dataset/
-data/
+# Datasets are downloaded on demand; never commit them. These are anchored to
+# the repository root: an unanchored "data/" also matches src/data/, which is
+# the package that loads the datasets, and silently kept it off GitHub.
+/dataset/
+/data/
 *.csv
 !results/**/*.csv
 # The generated tables are the paper's evidence; they are committed so a
@@ -25,3 +27,6 @@ logs/
 venv/
 .env
 .DS_Store
+
+# Downloaded Kaggle kernel output; the result JSONs are merged into results/.
+kaggle/out/
