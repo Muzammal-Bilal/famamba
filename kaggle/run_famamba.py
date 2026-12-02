@@ -2,10 +2,12 @@
 
 An earlier split -- most cells trained on a four-core CPU, the unaffordable
 Electricity cells on a T4 -- was measured and rejected. Re-running identical
-configurations on the two machines moved test MSE by up to 5.90%, while the
-differences this paper reports between models are 0.8-3%. Hardware noise was
-therefore larger than the effect size, so every number that is compared with
-another number is produced here, in one place.
+configurations on the two machines moved test MSE by several percent -- worse,
+on the worst cell, than the differences this paper reports between models.
+Hardware noise was therefore larger than the effect size, so every number that
+is compared with another number is produced here, in one place. Run
+scripts/compare_hardware.py results/runs_cpu for the current figure; it is not
+repeated here because it moves whenever either sweep grows.
 
 Running on a GPU also makes Autoformer and PatchTST affordable again; on the
 CPU they cost 628 s and 2,603 s per epoch and had to be dropped from the

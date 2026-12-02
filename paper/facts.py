@@ -125,9 +125,12 @@ def hardware_delta() -> str:
     results/runs_cpu holds an earlier sweep of the same cells on a four-core
     CPU. Comparing it against the reported runs measures the hardware noise
     floor, which is the evidence for insisting that every compared cell come
-    from one machine. Reported as the largest relative gap, not the mean,
+    from one machine.     Reported as the largest relative gap, not the mean,
     because it is the worst case that would have to be smaller than the
-    effect size for a mixed table to be safe.
+    effect size for a mixed table to be safe. Expressed as a fraction of the
+    reported number, which is both how every other effect size in the paper
+    is expressed and what scripts/compare_hardware.py prints, so a reader
+    rerunning that script sees the figure the paper quotes.
     """
     archive = ROOT / "results" / "runs_cpu"
     if not archive.is_dir():
@@ -144,10 +147,10 @@ def hardware_delta() -> str:
             new = json.load(handle)
         if old.get("environment", {}).get("gpu") == new.get("environment", {}).get("gpu"):
             continue
-        before = old["test"]["mse"]
-        if before <= 0:
+        reported = new["test"]["mse"]
+        if reported <= 0:
             continue
-        worst = max(worst, abs(before - new["test"]["mse"]) / before)
+        worst = max(worst, abs(reported - old["test"]["mse"]) / reported)
         paired += 1
     return f"{worst:.2%}" if paired else PENDING
 
@@ -172,6 +175,34 @@ def _device_name(frame: pd.DataFrame) -> str:
     return str(device.iloc[0]) if len(device) else PENDING
 
 
+def _recorded_setting(dotted: str, names: set[str]) -> str:
+    """A training setting as the reported runs actually recorded it.
+
+    The default YAML is the wrong source for these. Every reported run was
+    launched with --set overrides, so reading configs/ describes a protocol
+    nobody executed -- that mismatch once put `train.patience=5` and a
+    literal `eval.val_max_batches=no` into the paper's reproduction command.
+    Each record stores its own resolved config, so that is what is quoted,
+    and a setting that was not held constant says so rather than picking one.
+
+    Scoped to named runs because the ablations deliberately use a smaller
+    budget; pooling them would report every limit as "varied".
+    """
+    values = set()
+    for path in sorted(RUNS_DIR.glob("*.json")):
+        if path.stem not in names:
+            continue
+        node = json.loads(path.read_text()).get("config", {})
+        for key in dotted.split("."):
+            node = node.get(key) if isinstance(node, dict) else None
+        if node is not None:
+            values.add(node)
+    if len(values) != 1:
+        return "varied" if values else PENDING
+    value = values.pop()
+    return f"{value:g}" if isinstance(value, float) else str(value)
+
+
 def protocol_facts(frame: pd.DataFrame) -> dict:
     """What budget the runs actually used, read back from the records."""
     if frame.empty:
@@ -181,10 +212,7 @@ def protocol_facts(frame: pd.DataFrame) -> dict:
                 "n_excluded": "0"}
     main = main_runs(frame)
     caps = main["max_batches"].dropna().unique()
-    # The training hyperparameters are read from the config rather than typed
-    # into the prose, so changing a YAML file cannot leave the paper describing
-    # a setting that was never run.
-    base = load_config("etth1", "famamba")
+    named = set(main["name"]) if "name" in main else set()
     models = [MODEL_LABELS.get(m, m) for m in MODEL_ORDER
               if m in set(main["model"]) and m != "famamba"]
     # Which baselines the table compares is read back from the runs rather
@@ -200,14 +228,14 @@ def protocol_facts(frame: pd.DataFrame) -> dict:
         "total_all_runs": str(len(frame)),
         "max_batches": str(int(caps[0])) if len(caps) == 1 else "varied",
         "batches_per_epoch": str(int(main["batches_per_epoch"].median())),
-        "epoch_cap": str(int(main["epochs_run"].max())),
+        "epoch_cap": _recorded_setting("train.epochs", named),
         "mean_epochs_run": f"{main['epochs_run'].mean():.1f}",
         "device": _device_name(frame),
         "total_gpu_hours": f"{main['train_seconds'].sum() / 3600:.1f}",
-        "learning_rate": f"{base.get_path('train.lr'):g}",
-        "batch_size": str(int(base.get_path("train.batch_size"))),
-        "patience": str(int(base.get_path("train.patience"))),
-        "val_cap": str(base.get_path("eval.val_max_batches") or "no"),
+        "learning_rate": _recorded_setting("train.lr", named),
+        "batch_size": _recorded_setting("train.batch_size", named),
+        "patience": _recorded_setting("train.patience", named),
+        "val_cap": _recorded_setting("eval.val_max_batches", named),
         "n_baselines": _words(len(models)),
         "baseline_list": _english_list(models),
     }

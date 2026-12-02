@@ -41,11 +41,13 @@
 # One machine, deliberately. results/runs_cpu/ holds an earlier sweep of the
 # same configurations on a four-core CPU (Intel i7-6820HQ). Re-running identical
 # configurations -- same seed, same data, same budget -- on the two machines
-# moved test MSE by up to 5.9%, which is larger than the differences this paper
+# moved test MSE on the worst cell by more than the differences this paper
 # reports between models: floating-point reduction order differs between the
 # backends and compounds over fifteen epochs into distinct trajectories. The
-# CPU sweep is kept only as the evidence for that figure (scripts/
-# compare_hardware.py reproduces it) and no reported table mixes the two.
+# CPU sweep is kept only as the evidence for that, and no reported table mixes
+# the two. For the current number, which moves as either sweep grows:
+#
+#   python -m scripts.compare_hardware results/runs_cpu
 #
 # Threading, for the CPU archive only. Those runs used OMP_NUM_THREADS=1, one
 # process per physical core. These models are small -- the complete FAMamba is

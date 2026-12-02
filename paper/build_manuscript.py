@@ -146,7 +146,7 @@ def introduction(document, f: dict) -> None:
          "low-pass filter, and the parameter that sets how long it remembers "
          "also sets where it stops responding.")
     para(document,
-         f"The consequence is quantitative and uncomfortable. Section 3.2 shows "
+         f"The consequence is quantitative. Section 3.2 shows "
          f"that the product of effective memory and cutoff frequency is "
          f"{f['tau_cutoff_product']}, varying by only {f['tau_cutoff_spread']} "
          f"across a hundredfold sweep of the decay rate: memory and bandwidth "
@@ -787,10 +787,10 @@ def results(document, f: dict) -> None:
          f"The pole algebra survives. Replacing complex poles with Mamba's "
          f"real diagonal costs {f['real_poles_cost']} MSE, and keeping complex "
          f"poles but reverting to the entangled discretization costs "
-         f"{f['entangled_cost']}. That second number is the one worth dwelling "
-         f"on, because it isolates a change of a single multiplication in the "
-         f"pole formula and confirms that in a selective model the step size "
-         f"must not be allowed to drag the resonance with it. The form of the "
+         f"{f['entangled_cost']}. That second number isolates a change of a "
+         f"single multiplication in the pole formula, confirming that in a "
+         f"selective model the step size must not drag the resonance with it. "
+         f"The form of the "
          f"spectral penalty matters in the same way: an L2 magnitude "
          f"difference costs {f['spectral_l2_cost']} and dropping the per-band "
          f"energy normalisation costs {f['unnormalised_cost']}, so where the "
@@ -826,8 +826,7 @@ def results(document, f: dict) -> None:
          f"recovering the initialisation rather than improving on it, and is "
          f"consistent with the ablations finding little in it. The question "
          f"'which periodicities is the model using?' nonetheless has a direct "
-         f"answer in the parameters rather than needing a post-hoc "
-         f"attribution method.")
+         f"answer in the parameters rather than a post-hoc attribution.")
     figure(document, FIGURES / "fig7_interpretability.png",
            f"Figure {fig('interpretability')}. (a) Learned band centres (filled) "
            f"against their periodogram initialisation (hollow). (b) Learned band "
@@ -847,12 +846,12 @@ def results(document, f: dict) -> None:
          f"the lookback grows from 96 to 1536 tokens. The fitted log-log slope "
          f"is {f['scaling_exponent_famamba']} for FAMamba, confirming that the "
          f"recurrence is linear in sequence length as claimed. It is "
-         f"{f['scaling_exponent_patchtst']} for PatchTST over the same range, "
-         f"so we do not observe the quadratic term: patching divides the token "
-         f"count by the stride, and on this accelerator a few hundred tokens "
-         f"are still cheap enough that attention has not begun to dominate. "
-         f"The asymptotic advantage of a linear model is therefore not "
-         f"something these lengths demonstrate. The decomposition adds one "
+         f"also {f['scaling_exponent_patchtst']} for PatchTST, so the "
+         f"quadratic term is not observable here: patching divides the token "
+         f"count by the stride, and a few hundred tokens are cheap enough on "
+         f"this accelerator that attention has not begun to dominate. These "
+         f"lengths therefore do not demonstrate the asymptotic advantage of a "
+         f"linear model. The decomposition adds one "
          f"shared FFT and one inverse FFT per forward pass, which is "
          f"O(L log L) and negligible beside the branch recurrences.")
     para(document,
@@ -1050,9 +1049,9 @@ def ethics(document, f: dict) -> None:
          "proposed model are reported in the same places as those that do, "
          "including in the abstract.")
     para(document,
-         f"Training consumed about {f['total_gpu_hours']} GPU-hours in total, "
-         f"so its carbon cost is small; that follows from the reduced protocol "
-         f"rather than from any virtue of the method.")
+         f"Training consumed about {f['total_gpu_hours']} GPU-hours, so its "
+         f"carbon cost is small; that follows from the reduced protocol "
+         f"rather than any virtue of the method.")
 
 
 def availability(document, f: dict) -> None:
@@ -1102,7 +1101,8 @@ def availability(document, f: dict) -> None:
         "pytest                                   # 131 tests, ~20 s",
         "python -m scripts.run_main --all --smoke          # sanity check",
         "python -m scripts.run_main --all \\",
-        f"    --set train.epochs=15 --set train.patience={f['patience']} \\",
+        f"    --set train.epochs={f['epoch_cap']} "
+        f"--set train.patience={f['patience']} \\",
         f"    --set train.max_batches={f['max_batches']} "
         f"--set eval.val_max_batches={f['val_cap']}",
         "python -m scripts.run_ablations --all --horizons 96",
@@ -1125,12 +1125,13 @@ def availability(document, f: dict) -> None:
          f"complex-pole resonance.")
     para(document,
          f"scripts/verify_repro.py closes the loop the other way: it deletes "
-         f"committed records, trains those cells again and compares. On "
+         f"committed records, retrains those cells and compares. On "
          f"{f['repro_cells']} cells spanning all four model families it "
          f"returns the archived number to within {f['repro_worst']}, so the "
          f"records follow from the code and not only the tables from the "
-         f"records. kaggle/verify_repro.py runs the same check on the "
-         f"accelerator the reported grid used.")
+         f"records. Those runs used the machine holding the clone. "
+         f"kaggle/verify_repro.py repeats the check on the T4 and is "
+         f"committed unrun: the week's GPU allocation went on the grid.")
 
 
 def references(document) -> None:
