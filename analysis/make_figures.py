@@ -422,6 +422,7 @@ def figure7_interpretability() -> str | None:
 
     # (a) Where each dataset's bands settled, against the periodogram start.
     ax = axes[0]
+    missing_initial = []
     for index, key in enumerate(DATASET_ORDER):
         matching = [r for r in records if str(r["dataset"]).lower() == key]
         if not matching:
@@ -429,6 +430,8 @@ def figure7_interpretability() -> str | None:
         bands = matching[0]["bands"]
         centres = bands.get("centres") or []
         initial = _initial_centres(matching[0])
+        if not initial:
+            missing_initial.append(key)
         for position, centre in enumerate(centres):
             ax.scatter(centre, index, s=45, color=style.BAND_COLOURS[position % 4],
                        zorder=3, edgecolor="white", linewidth=0.6)
@@ -443,6 +446,13 @@ def figure7_interpretability() -> str | None:
     ax.set_xscale("symlog", linthresh=1e-2)
     ax.set_title("(a) Learned band centres (filled)\nversus initialisation (hollow)")
     style.tidy(ax)
+    # The hollow markers are recomputed from the training split, so without the
+    # datasets the panel still draws but loses the comparison its caption
+    # promises and Section 4.5 argues from. Say so rather than emit a figure
+    # that looks complete.
+    if missing_initial:
+        print(f"  warning: fig7(a) has no initialisation markers for "
+              f"{', '.join(missing_initial)}; run python -m src.data.download --all")
 
     # (b) Band widths, which control how selective each branch is.
     ax = axes[1]
