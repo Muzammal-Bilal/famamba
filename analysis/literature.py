@@ -167,46 +167,37 @@ STUDIES: list[dict[str, str]] = [
         "key": "zhou2021informer",
         "study": "Informer (2021)",
         "family": "Transformer",
-        "method": "ProbSparse self-attention with a generative decoder; introduced the "
-                  "ETT benchmark",
+        "method": "ProbSparse self-attention, generative decoder; introduced ETT",
         "datasets": "ETTh1/h2, ETTm1, ECL, Weather",
-        "result": "First sub-quadratic transformer to beat LSTM/LogTrans on ETT at "
-                  "horizons up to 720",
-        "limitation": "No explicit treatment of seasonality; later shown to be "
-                      "beaten by a single linear layer",
+        "result": "First sub-quadratic transformer to beat LSTM on ETT to H=720",
+        "limitation": "No explicit seasonality; later beaten by a single linear layer",
     },
     {
         "key": "wu2021autoformer",
         "study": "Autoformer (2021)",
         "family": "Decomposition + Transformer",
-        "method": "Series decomposition blocks with a moving-average trend and an "
-                  "auto-correlation attention surrogate",
+        "method": "Moving-average trend decomposition; auto-correlation attention",
         "datasets": "ETT, ECL, Weather, Traffic, Exchange, ILI",
         "result": "38% average MSE reduction over Informer across six benchmarks",
-        "limitation": "The decomposition kernel is a fixed moving average, so the "
-                      "trend/seasonal split cannot adapt to the dataset",
+        "limitation": "Fixed moving-average kernel; the split cannot adapt to data",
     },
     {
         "key": "zhou2022fedformer",
         "study": "FEDformer (2022)",
         "family": "Frequency + Transformer",
-        "method": "Attention computed on a randomly selected subset of Fourier or "
-                  "wavelet modes, with seasonal-trend decomposition",
+        "method": "Attention on a random subset of Fourier or wavelet modes",
         "datasets": "ETT, ECL, Weather, Traffic, Exchange, ILI",
-        "result": "14.8% (multivariate) MSE reduction over Autoformer",
-        "limitation": "Mode selection is random and fixed before training; the "
-                      "backbone remains quadratic in the number of tokens",
+        "result": "14.8% multivariate MSE reduction over Autoformer",
+        "limitation": "Modes chosen randomly before training; backbone still quadratic",
     },
     {
         "key": "zeng2023dlinear",
         "study": "DLinear (2023)",
         "family": "Linear",
-        "method": "Moving-average decomposition followed by two linear layers",
+        "method": "Moving-average decomposition then two linear layers",
         "datasets": "ETT, ECL, Weather, Traffic, Exchange, ILI",
-        "result": "Outperformed every transformer then published on most "
-                  "ETT/Weather cells with a few thousand parameters",
-        "limitation": "Linear in the lookback and therefore unable to represent "
-                      "input-dependent dynamics or regime change",
+        "result": "Beat every transformer then published on most ETT/Weather cells",
+        "limitation": "Linear in the lookback; no input-dependent dynamics",
     },
     {
         "key": "nie2023patchtst",
@@ -214,185 +205,143 @@ STUDIES: list[dict[str, str]] = [
         "family": "Transformer",
         "method": "Channel-independent patch tokens with a vanilla transformer encoder",
         "datasets": "ETT, ECL, Weather, Traffic, ILI",
-        "result": "Reduced MSE by roughly 21% against the best prior transformer "
-                  "on the standard suite",
-        "limitation": "Quadratic attention over patches; channel independence "
-                      "discards cross-variable structure",
+        "result": "About 21% MSE reduction against the best prior transformer",
+        "limitation": "Quadratic attention; channel independence discards cross-variable structure",
     },
     {
         "key": "liu2024itransformer",
         "study": "iTransformer (2024)",
         "family": "Transformer",
-        "method": "Attention applied across variables rather than across time, each "
-                  "series embedded as a single token",
+        "method": "Attention across variables, not time; one token per series",
         "datasets": "ETT, ECL, Weather, Traffic, Solar, PEMS",
-        "result": "State of the art on high-dimensional ECL and Traffic at the time "
-                  "of publication",
-        "limitation": "Whole-series tokens compress temporal detail; cost is "
-                      "quadratic in the number of variables",
+        "result": "State of the art on ECL and Traffic at publication",
+        "limitation": "Whole-series tokens lose temporal detail; quadratic in variables",
     },
     {
         "key": "wu2023timesnet",
         "study": "TimesNet (2023)",
         "family": "Convolutional, period-aware",
-        "method": "FFT selects dominant periods; the 1D series is folded into 2D "
-                  "tensors and processed by an inception block",
-        "datasets": "ETT, ECL, Weather, Traffic, plus four other task families",
-        "result": "Consistently strong across five time-series tasks with one "
-                  "backbone",
-        "limitation": "Periods are re-selected per input by top-k FFT and are not "
-                      "learned; 2D folding is memory-hungry at long horizons",
+        "method": "Top-k FFT periods fold the series into 2D inception blocks",
+        "datasets": "ETT, ECL, Weather, Traffic, plus four other tasks",
+        "result": "Consistently strong across five time-series tasks with one backbone",
+        "limitation": "Periods re-selected per input, never learned; 2D folding is memory-hungry",
     },
     {
         "key": "xu2024fits",
         "study": "FITS (2024)",
         "family": "Frequency, linear",
-        "method": "A single complex-valued linear layer applied to the low-pass "
-                  "filtered rFFT of the lookback",
+        "method": "One complex linear layer on the low-pass filtered rFFT",
         "datasets": "ETT, ECL, Weather, Traffic",
-        "result": "Matched much larger models using about 10k parameters",
-        "limitation": "Explicitly discards high-frequency content by design, and "
-                      "the interpolation is linear and time-invariant",
+        "result": "Matched much larger models with about 10k parameters",
+        "limitation": "Discards high frequencies by design; linear and time-invariant",
     },
     {
         "key": "gu2024mamba",
         "study": "Mamba / S6 (2024)",
         "family": "Selective SSM",
-        "method": "Diagonal real state matrix with input-dependent step size, input "
-                  "and output projections; hardware-aware parallel scan",
-        "datasets": "Language, audio, genomics (not a forecasting paper)",
-        "result": "Transformer-quality language modelling at linear cost in "
-                  "sequence length",
-        "limitation": "The real diagonal state matrix makes every layer a one-pole "
-                      "low-pass filter, which is the bias this paper addresses",
+        "method": "Diagonal real state matrix, input-dependent step size, parallel scan",
+        "datasets": "Language, audio, genomics (not forecasting)",
+        "result": "Transformer-quality language modelling at linear cost in length",
+        "limitation": "The real diagonal state matrix makes every layer one-pole low-pass",
     },
     {
         "key": "ahamed2024timemachine",
         "study": "TimeMachine (2024)",
         "family": "Mamba",
-        "method": "Four Mamba branches over two resolutions, unifying channel-mixing "
-                  "and channel-independent views",
+        "method": "Four Mamba branches over two resolutions, both channel views",
         "datasets": "ETT, ECL, Weather, Traffic",
-        "result": "Best or second-best on most cells with a small memory footprint",
-        "limitation": "Multi-scale in the time domain only; uses stock real-pole "
-                      "Mamba blocks and reports no frequency-resolved analysis",
+        "result": "Best or second-best on most cells with small memory",
+        "limitation": "Multi-scale in time only; stock real-pole blocks, no spectral analysis",
     },
     {
         "key": "wang2025smamba",
         "study": "S-Mamba (2025)",
         "family": "Mamba",
-        "method": "Bidirectional Mamba across variables plus a feed-forward network "
-                  "across time",
+        "method": "Bidirectional Mamba across variables, feed-forward across time",
         "datasets": "ETT, ECL, Weather, Traffic, Solar, Exchange, PEMS",
         "result": "Competitive with iTransformer at substantially lower cost",
-        "limitation": "Independent benchmarking finds it is not consistently best; "
-                      "no spectral treatment of the recurrence",
+        "limitation": "Not consistently best independently; recurrence untreated spectrally",
     },
     {
         "key": "liang2024bimamba",
         "study": "Bi-Mamba+ (2024)",
         "family": "Mamba",
-        "method": "Forget gate inside the Mamba block, forward and backward scans, "
-                  "and a decider that picks the tokenisation strategy",
+        "method": "Forget gate, bidirectional scans, tokenisation decider",
         "datasets": "Eight benchmarks including ETT, ECL, Weather, Solar",
         "result": "4.72% MSE and 2.60% MAE average reduction against iTransformer",
-        "limitation": "Gating changes what is remembered, not which frequencies can "
-                      "be represented; poles remain real",
+        "limitation": "Gating changes what is remembered, not what is representable",
     },
     {
         "key": "wu2025decmamba",
         "study": "DecMamba (2025)",
         "family": "Decomposition + Mamba",
-        "method": "Variable-level adaptive kernel search for the trend/seasonal "
-                  "split, with separate Mamba backbones and a gated decoder",
-        "datasets": "Seven real-world benchmarks including ETT, ECL, Weather",
-        "result": "Outperformed ten baselines, with the largest gains on the "
-                  "seasonal component",
-        "limitation": "Adapts the decomposition kernel but still routes both "
-                      "components through real-pole Mamba blocks",
+        "method": "Adaptive kernel search per variable, separate backbones, gated decoder",
+        "datasets": "Seven benchmarks including ETT, ECL, Weather",
+        "result": "Outperformed ten baselines, largest gains on the seasonal part",
+        "limitation": "Adapts the kernel but still routes both parts through real poles",
     },
     {
         "key": "ye2025karma",
         "study": "KARMA (2025)",
         "family": "Decomposition + Mamba",
-        "method": "Adaptive time-channel decomposition plus a wavelet-based hybrid "
-                  "frequency-time decomposition feeding multi-scale Mamba blocks",
+        "method": "Adaptive time-channel and wavelet decomposition into multi-scale Mamba",
         "datasets": "Eight benchmarks from several domains",
         "result": "Improved accuracy and efficiency over mainstream baselines",
-        "limitation": "Frequency structure is imposed before the SSM; the SSM's own "
-                      "transfer function is unchanged",
+        "limitation": "Frequency structure imposed before the SSM; its transfer function unchanged",
     },
     {
         "key": "zhang2025fldmamba",
         "study": "FLDmamba (2025)",
         "family": "Frequency + Mamba",
-        "method": "Fourier filtering for multi-scale periodicity combined with a "
-                  "Laplace-transform view of transient dynamics",
+        "method": "Fourier filtering for periodicity with a Laplace view of transients",
         "datasets": "ETT, ECL, Weather, Exchange and others",
-        "result": "Beat both transformer and Mamba baselines, with improved noise "
-                  "robustness",
-        "limitation": "The Laplace view informs the representation rather than the "
-                      "pole placement; poles stay real and untuned to any band",
+        "result": "Beat transformer and Mamba baselines, with better noise robustness",
+        "limitation": "Informs the representation, not pole placement; poles stay real",
     },
     {
         "key": "jiang2025adamamba",
         "study": "AdaMamba (2025)",
         "family": "Frequency-gated Mamba",
-        "method": "Adaptive frequency gating that reweights spectral content before "
-                  "the state-space backbone",
+        "method": "Adaptive frequency gating reweights spectra before the backbone",
         "datasets": "ETT, ECL, Weather, Traffic",
-        "result": "Reported gains attributed to handling time-frequency "
-                  "heterogeneity across variables",
-        "limitation": "Gating attenuates or amplifies bands around a filter that is "
-                      "still low-pass; it cannot create a passband where the "
-                      "recurrence has none",
+        "result": "Gains attributed to time-frequency heterogeneity across variables",
+        "limitation": "Cannot create a passband where the recurrence has none",
     },
     {
         "key": "wang2025oversmoothing",
         "study": "Recency and over-smoothing in SSMs (2025)",
         "family": "SSM theory",
-        "method": "Proves that a diagonal SSM with negative real eigenvalues defines "
-                  "a low-pass filter, and links depth to over-smoothing",
+        "method": "Proves a diagonal SSM with negative real eigenvalues is low-pass",
         "datasets": "Synthetic probes and language benchmarks",
-        "result": "Low-pass behaviour holds regardless of how A, B and C are trained",
-        "limitation": "Analyses the time-invariant case and proposes polarisation "
-                      "rather than a frequency-targeted parameterisation",
+        "result": "Low-pass behaviour holds however A, B and C are trained",
+        "limitation": "Time-invariant case; proposes polarisation, not frequency-targeted poles",
     },
     {
         "key": "solozabal2025spectral",
         "study": "Spectral bias in diagonal SSMs (2025)",
         "family": "SSM theory",
-        "method": "Derives the per-mode frequency response and shows that the step "
-                  "size moves the decay and the resonant frequency together",
+        "method": "Derives the per-mode response; step size moves decay and resonance together",
         "datasets": "Long Range Arena and synthetic signals",
-        "result": "Proposes a discrete-domain initialisation that spreads poles "
-                  "evenly around the unit circle",
-        "limitation": "Addresses initialisation of time-invariant SSMs; in a "
-                      "selective SSM the step size varies per token, so the "
-                      "resonance moves during inference",
+        "result": "Initialisation spreading poles evenly around the unit circle",
+        "limitation": "Time-invariant initialisation; a selective step size moves resonance at inference",
     },
     {
         "key": "yu2025frequency",
         "study": "Tuning frequency bias of SSMs (2025)",
         "family": "SSM theory",
-        "method": "Formalises frequency bias through the transfer function and tunes "
-                  "it by initialisation scaling or a Sobolev-norm filter",
+        "method": "Formalises frequency bias via the transfer function; tunes by scaling",
         "datasets": "Long Range Arena, image denoising",
         "result": "The bias can be strengthened, weakened or reversed",
-        "limitation": "Tunes a global bias rather than matching specific poles to "
-                      "specific seasonal bands; not evaluated on forecasting",
+        "limitation": "Tunes a global bias, not poles matched to seasonal bands",
     },
     {
         "key": "brigato2025champions",
         "study": "No champions in LTSF (2025)",
         "family": "Benchmarking study",
-        "method": "Reproducible re-evaluation of eight leading models on fourteen "
-                  "datasets with matched hyperparameter search",
+        "method": "Reproducible re-evaluation of eight models on fourteen datasets",
         "datasets": "Fourteen standard forecasting benchmarks",
-        "result": "Reported rankings shift substantially under small protocol "
-                  "changes; no model wins consistently",
-        "limitation": "Motivates, rather than provides, a mechanism-level "
-                      "explanation for why models differ",
+        "result": "Rankings shift under small protocol changes; no consistent winner",
+        "limitation": "Motivates rather than provides a mechanism-level explanation",
     },
 ]
 

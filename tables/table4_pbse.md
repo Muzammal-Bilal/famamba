@@ -13,8 +13,8 @@
 | Weather | DLinear | 0.335 | 0.996 | 1.033 | 1.064 | 0.085 |
 | Weather | iTransformer | 0.321 | 0.986 | 1.007 | 1.022 | 0.042 |
 | Weather | Mamba (real poles) | 0.334 | 0.999 | 1.015 | 1.030 | 0.043 |
-| Weather | FAMamba (ours) | 0.282 | 1.000 | 1.023 | 1.033 | 0.053 |
+| Weather | FAMamba (ours) | 0.329 | 1.004 | 1.022 | 1.030 | 0.044 |
 | Electricity | DLinear | 0.204 | 0.254 | 0.526 | 0.919 | 0.152 |
 | Electricity | iTransformer | 0.127 | 0.243 | 0.470 | 0.805 | 0.128 |
-| Electricity | Mamba (real poles) | 0.173 | 0.325 | 0.738 | 1.018 | 0.031 |
-| Electricity | FAMamba (ours) | 0.181 | 0.312 | 0.696 | 1.062 | 0.140 |
+| Electricity | Mamba (real poles) | 0.190 | 0.323 | 0.746 | 1.020 | 0.030 |
+| Electricity | FAMamba (ours) | 0.189 | 0.311 | 0.697 | 1.060 | 0.138 |

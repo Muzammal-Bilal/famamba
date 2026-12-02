@@ -2,7 +2,7 @@
 
 | Model | Mean rank |
 | --- | --- |
-| iTransformer | 1.545 |
-| DLinear | 1.727 |
-| Mamba (real poles) | 3.364 |
-| FAMamba (ours) | 3.364 |
+| iTransformer | 1.462 |
+| DLinear | 2.000 |
+| FAMamba (ours) | 3.231 |
+| Mamba (real poles) | 3.308 |
