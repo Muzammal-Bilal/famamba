@@ -7,6 +7,8 @@ windows start without a full lookback.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -14,6 +16,15 @@ from src.data.dataset import ForecastWindowDataset, _split_borders
 from src.data.stats import band_centres_from_series, dominant_periods
 
 DATA_ROOT = "./dataset"
+
+# The datasets are downloaded on demand rather than committed, so the tests
+# that read them are skipped until `python -m src.data.download --all` has
+# run. Reporting them as failures on a fresh clone would hide the tests that
+# genuinely broke among seven that merely have nothing to read.
+needs_datasets = pytest.mark.skipif(
+    not Path(DATA_ROOT).is_dir(),
+    reason="run `python -m src.data.download --all` first",
+)
 
 
 def test_ett_hour_borders_are_the_published_12_4_4_months():
@@ -49,6 +60,7 @@ def test_borders_reject_a_series_that_is_too_short():
         ("electricity/electricity.csv", "custom", 321),
     ],
 )
+@needs_datasets
 def test_real_datasets_load_with_expected_shapes(file, loader, n_vars):
     pytest.importorskip("pandas")
     train = ForecastWindowDataset(DATA_ROOT, file, loader, "train", 96, 96)
@@ -59,6 +71,7 @@ def test_real_datasets_load_with_expected_shapes(file, loader, n_vars):
     assert y.shape == (48 + 96, n_vars)  # label_len warm-up + horizon
 
 
+@needs_datasets
 def test_scaler_is_fitted_on_train_only():
     import pandas as pd
 
@@ -82,6 +95,7 @@ def test_scaler_is_fitted_on_train_only():
     assert not np.allclose(train.mean[0], values.mean(axis=0), rtol=1e-3)
 
 
+@needs_datasets
 def test_splits_do_not_share_targets():
     common = dict(root=DATA_ROOT, file="ETT-small/ETTh1.csv", loader="ett_hour", seq_len=96, pred_len=96)
     train = ForecastWindowDataset(split="train", **common)
@@ -94,6 +108,7 @@ def test_splits_do_not_share_targets():
     assert np.allclose(val.data[:96], train.data[-96:])
 
 
+@needs_datasets
 def test_window_count_matches_the_sliding_window_formula():
     ds = ForecastWindowDataset(DATA_ROOT, "ETT-small/ETTh1.csv", "ett_hour", "test", 96, 720)
     assert len(ds) == len(ds.data) - 96 - 720 + 1
