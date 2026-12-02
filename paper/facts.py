@@ -409,6 +409,22 @@ def published_gap_facts(agg: pd.DataFrame) -> dict:
     return out
 
 
+def reproduction_facts() -> dict:
+    """Result of re-running committed cells from scratch.
+
+    Written by scripts/verify_repro.py. Read back rather than quoted so the
+    paper cannot keep claiming a reproduction that a later change broke.
+    """
+    path = ROOT / "results" / "reproduction.json"
+    if not path.exists():
+        return {"repro_cells": PENDING, "repro_worst": PENDING}
+    payload = json.loads(path.read_text())
+    return {
+        "repro_cells": _words(len(payload.get("cells", []))),
+        "repro_worst": f"{payload.get('worst_relative_mse', float('nan')):.3%}",
+    }
+
+
 def efficiency_facts() -> dict:
     path = ROOT / "results" / "efficiency" / "efficiency.json"
     if not path.exists():
@@ -464,6 +480,7 @@ def collect() -> Facts:
     facts.update(significance_facts(agg))
     facts.update(ablation_facts(frame))
     facts.update(published_gap_facts(agg))
+    facts.update(reproduction_facts())
     facts.update(efficiency_facts())
     return facts
 

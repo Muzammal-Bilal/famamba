@@ -105,21 +105,18 @@ _ITRANSFORMER_TABLE10 = {
 # Why the published column and our column are not directly comparable. The
 # wording is per-model because the reasons differ in kind.
 _PROTOCOL_NOTES = {
-    "itransformer": ("Published run uses the authors' per-dataset hyperparameters, "
-                     "full-length epochs and their own iTransformer "
-                     "implementation; ours uses one shared configuration under the "
-                     "reduced budget of Section 3.8."),
-    "patchtst": ("Published run uses a 3-layer channel-independent PatchTST with "
-                 "per-dataset patch length and full-length training; ours is a "
-                 "reimplementation with shared hyperparameters and the reduced "
-                 "budget."),
-    "dlinear": ("Published run tunes the moving-average kernel per dataset and "
-                "trains to convergence; ours uses the shared kernel and budget. "
-                "DLinear is the closest to comparable because it converges in few "
-                "steps."),
-    "autoformer": ("Published run uses the authors' encoder-decoder with label "
-                   "tokens and full-length training; ours is a reimplementation "
-                   "under the shared budget."),
+    "itransformer": ("Published: the authors' own implementation, per-dataset "
+                     "hyperparameters, full-length epochs. Ours: one shared "
+                     "configuration under the reduced budget of Section 3.8."),
+    "patchtst": ("Published: a 3-layer channel-independent PatchTST with "
+                 "per-dataset patch length, trained to convergence. Ours: a "
+                 "reimplementation with shared hyperparameters and the budget."),
+    "dlinear": ("Published: moving-average kernel tuned per dataset, trained to "
+                "convergence. Ours: shared kernel and budget. The closest to "
+                "comparable, because DLinear converges in few steps."),
+    "autoformer": ("Published: the authors' encoder-decoder with label tokens, "
+                   "full-length training. Ours: a reimplementation under the "
+                   "shared budget."),
 }
 
 PUBLISHED: list[dict] = [

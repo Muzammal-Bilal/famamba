@@ -1,0 +1,53 @@
+{
+  "archive": "results\\runs_cpu",
+  "cells": [
+    {
+      "cell": "ETTh1_dlinear_L96_H96_s2021",
+      "reported_mse": 0.3865596652030945,
+      "rerun_mse": 0.38655962473186173,
+      "relative_mse": 1.0469595355404182e-07,
+      "reported_mae": 0.39497923851013184,
+      "rerun_mae": 0.39497922036528965,
+      "reported_on": "cpu",
+      "rerun_on": "cpu",
+      "seconds": 26
+    },
+    {
+      "cell": "ETTh1_itransformer_L96_H720_s2021",
+      "reported_mse": 0.4993078112602234,
+      "rerun_mse": 0.49930776665264187,
+      "relative_mse": 8.933884171547052e-08,
+      "reported_mae": 0.4806101322174072,
+      "rerun_mae": 0.4806101321743268,
+      "reported_on": "cpu",
+      "rerun_on": "cpu",
+      "seconds": 30
+    },
+    {
+      "cell": "ETTh1_vanilla_mamba_L96_H720_s2021",
+      "reported_mse": 0.5803532600402832,
+      "rerun_mse": 0.580353226364007,
+      "relative_mse": 5.802720262095834e-08,
+      "reported_mae": 0.5337826609611511,
+      "rerun_mae": 0.5337826996332671,
+      "reported_on": "cpu",
+      "rerun_on": "cpu",
+      "seconds": 418
+    },
+    {
+      "cell": "ETTh1_famamba_L96_H720_s2021",
+      "reported_mse": 0.5872138142585754,
+      "rerun_mse": 0.5872175699161452,
+      "relative_mse": 6.395724144291502e-06,
+      "reported_mae": 0.5349301099777222,
+      "rerun_mae": 0.5349313833989123,
+      "reported_on": "cpu",
+      "rerun_on": "cpu",
+      "seconds": 846
+    }
+  ],
+  "worst_relative_mse": 6.395724144291502e-06,
+  "tolerance": 0.005,
+  "same_device": true,
+  "passed": true
+}

@@ -502,17 +502,17 @@ def methodology(document, f: dict) -> None:
     equation(document, "ℒ = MSE(Ŷ, Y) + λ ℒ_spec", int(eq("loss")))
     para(document,
          "The division by each band's own energy is what prevents the "
-         "low-energy bands from being ignored, and it is ablated separately "
-         "from the term as a whole. The loss is taken on magnitudes rather than "
-         "on complex coefficients: by Parseval's theorem a squared error on "
-         "complex coefficients is proportional to the time-domain squared error "
-         "already in the objective, so it would add nothing.")
+         "low-energy bands from being ignored, and is ablated separately from "
+         "the term as a whole. The loss is on magnitudes rather than complex "
+         "coefficients: by Parseval's theorem a squared error on the latter is "
+         "proportional to the time-domain squared error already in the "
+         "objective, so it would add nothing.")
 
     document.add_heading("3.6 Algorithm", level=2)
     para(document,
-         "Algorithm 1 states one forward pass. Steps 3 to 8 are executed "
-         "independently per branch and are the only part that differs from a "
-         "standard Mamba forecaster.")
+         "Algorithm 1 states one forward pass. Steps 3 to 8 run independently "
+         "per branch and are the only part that differs from a standard Mamba "
+         "forecaster.")
     algorithm_lines = [
         "Input:  window X ∈ ℝ^(L×V); horizon H; K+1 bands",
         "Param:  centres c, widths s, decays a, offsets δ, projections W",
@@ -1068,9 +1068,8 @@ def availability(document, f: dict) -> None:
     para(document,
          "**Requirements.** Python 3.10 or later with PyTorch, NumPy, pandas, "
          "SciPy, scikit-learn, matplotlib, PyYAML and huggingface-hub, pinned "
-         "in requirements.txt with an equivalent environment.yml. The "
-         "selective scan is plain PyTorch, so no mamba-ssm, causal-conv1d or "
-         "Triton build is needed and the code runs on CPU.")
+         "in requirements.txt with an equivalent environment.yml. No "
+         "mamba-ssm, causal-conv1d or Triton build is needed.")
     para(document, "**Key scripts.**")
     for name, purpose in [
         ("src/layers/brs6.py", "the Band-Resonant Selective SSM, Equations "
@@ -1113,19 +1112,25 @@ def availability(document, f: dict) -> None:
     ]:
         code_block(document, line)
     para(document,
-         f"Those commands are exactly what kaggle/run_famamba.py executed, "
-         f"unattended, in the single Tesla T4 session that produced every "
-         f"number here; scripts/protocol.txt records the budget and the reason "
-         f"for each limit, and scripts/coverage.py prints which cells of the "
-         f"grid are present. Dropping the --set flags runs the standard full "
-         f"protocol instead. Each run writes a JSON record to results/runs/ "
-         f"holding its metrics, its full configuration, the caps applied and "
-         f"the software environment, and the analysis scripts read nothing "
-         f"else. The 131 tests cover the scan, the decomposition, the pole "
-         f"algebra, the metrics and the data splits; several encode the "
-         f"paper's claims directly, including the monotonicity of the "
-         f"real-pole response, the placement of the complex-pole resonance and "
-         f"the losslessness of the decomposition.")
+         f"Those commands are what kaggle/run_famamba.py executed, unattended, "
+         f"in the single Tesla T4 session that produced every number here; "
+         f"scripts/protocol.txt records the budget and the reason for each "
+         f"limit. Dropping the --set flags runs the standard full protocol. "
+         f"Each run writes a JSON record to results/runs/ holding its metrics, "
+         f"full configuration, caps and software environment, and the analysis "
+         f"scripts read nothing else. The 131 tests cover the scan, the "
+         f"decomposition, the pole algebra, the metrics and the data splits; "
+         f"several encode the paper's claims directly, including the "
+         f"monotonicity of the real-pole response and the placement of the "
+         f"complex-pole resonance.")
+    para(document,
+         f"scripts/verify_repro.py closes the loop the other way: it deletes "
+         f"committed records, trains those cells again and compares. On "
+         f"{f['repro_cells']} cells spanning all four model families it "
+         f"returns the archived number to within {f['repro_worst']}, so the "
+         f"records follow from the code and not only the tables from the "
+         f"records. kaggle/verify_repro.py runs the same check on the "
+         f"accelerator the reported grid used.")
 
 
 def references(document) -> None:

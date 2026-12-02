@@ -2,7 +2,7 @@
 
 | Key | Protocol difference |
 | --- | --- |
-| P1 | Published run uses the authors' per-dataset hyperparameters, full-length epochs and their own iTransformer implementation; ours uses one shared configuration under the reduced budget of Section 3.8. |
-| P2 | Published run uses a 3-layer channel-independent PatchTST with per-dataset patch length and full-length training; ours is a reimplementation with shared hyperparameters and the reduced budget. |
-| P3 | Published run tunes the moving-average kernel per dataset and trains to convergence; ours uses the shared kernel and budget. DLinear is the closest to comparable because it converges in few steps. |
-| P4 | Published run uses the authors' encoder-decoder with label tokens and full-length training; ours is a reimplementation under the shared budget. |
+| P1 | Published: the authors' own implementation, per-dataset hyperparameters, full-length epochs. Ours: one shared configuration under the reduced budget of Section 3.8. |
+| P2 | Published: a 3-layer channel-independent PatchTST with per-dataset patch length, trained to convergence. Ours: a reimplementation with shared hyperparameters and the budget. |
+| P3 | Published: moving-average kernel tuned per dataset, trained to convergence. Ours: shared kernel and budget. The closest to comparable, because DLinear converges in few steps. |
+| P4 | Published: the authors' encoder-decoder with label tokens, full-length training. Ours: a reimplementation under the shared budget. |
