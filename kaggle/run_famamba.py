@@ -11,8 +11,8 @@ Running on a GPU also makes Autoformer and PatchTST affordable again; on the
 CPU they cost 628 s and 2,603 s per epoch and had to be dropped from the
 headline table.
 
-The protocol is unchanged from scripts/protocol_cpu.txt. Only the hardware
-is different, and it is now the same for every cell.
+The protocol is unchanged from scripts/protocol.txt. Only the hardware is
+different, and it is now the same for every cell.
 """
 
 import json
