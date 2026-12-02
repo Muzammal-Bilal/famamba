@@ -1,0 +1,192 @@
+{
+  "name": "ETTh1_autoformer_L96_H192_s2021",
+  "dataset": "ETTh1",
+  "model": "autoformer",
+  "seq_len": 96,
+  "pred_len": 192,
+  "seed": 2021,
+  "tag": "",
+  "smoke": false,
+  "test": {
+    "mse": 0.5860646963119507,
+    "mae": 0.5069167613983154,
+    "pbse_trend": 0.33077998764645883,
+    "hfrr_trend": 0.8964268873701325,
+    "pbse_low": 0.9480109667469937,
+    "hfrr_low": 0.5220663438906057,
+    "pbse_mid": 1.097644988183227,
+    "hfrr_mid": 0.29513613436030534,
+    "pbse_high": 1.0444011273326734,
+    "hfrr_high": 0.05753359265524677
+  },
+  "val": {
+    "mse": 1.218739628791809,
+    "mae": 0.7528340816497803,
+    "pbse_trend": 0.7869717966778645,
+    "hfrr_trend": 0.9094978316854337,
+    "pbse_low": 1.1393752469519078,
+    "hfrr_low": 0.5996481376298262,
+    "pbse_mid": 1.1141162509036777,
+    "hfrr_mid": 0.2069301663011272,
+    "pbse_high": 1.0345655280801713,
+    "hfrr_high": 0.03719949570691695
+  },
+  "best_epoch": 3,
+  "epochs_run": 8,
+  "max_batches": 150,
+  "batches_per_epoch": 150,
+  "history": [
+    {
+      "epoch": 0,
+      "batches": 150,
+      "train_loss": 0.5292953026294708,
+      "val_mse": 1.2858103513717651,
+      "val_mae": 0.7802529335021973,
+      "seconds": 226.04644203186035
+    },
+    {
+      "epoch": 1,
+      "batches": 150,
+      "train_loss": 0.4999005983273188,
+      "val_mse": 1.230577826499939,
+      "val_mae": 0.758010745048523,
+      "seconds": 224.03356051445007
+    },
+    {
+      "epoch": 2,
+      "batches": 150,
+      "train_loss": 0.48660758475462595,
+      "val_mse": 1.2434444427490234,
+      "val_mae": 0.761993944644928,
+      "seconds": 222.4125475883484
+    },
+    {
+      "epoch": 3,
+      "batches": 150,
+      "train_loss": 0.4772437260548274,
+      "val_mse": 1.218739628791809,
+      "val_mae": 0.7528340816497803,
+      "seconds": 204.5097210407257
+    },
+    {
+      "epoch": 4,
+      "batches": 150,
+      "train_loss": 0.47177832583586377,
+      "val_mse": 1.2355302572250366,
+      "val_mae": 0.7586676478385925,
+      "seconds": 210.42517185211182
+    },
+    {
+      "epoch": 5,
+      "batches": 150,
+      "train_loss": 0.48173111657301587,
+      "val_mse": 1.2662549018859863,
+      "val_mae": 0.7739322185516357,
+      "seconds": 218.9839150905609
+    },
+    {
+      "epoch": 6,
+      "batches": 150,
+      "train_loss": 0.47850336929162346,
+      "val_mse": 1.2449524402618408,
+      "val_mae": 0.7659257650375366,
+      "seconds": 214.22570943832397
+    },
+    {
+      "epoch": 7,
+      "batches": 150,
+      "train_loss": 0.46553319176038105,
+      "val_mse": 1.2340158224105835,
+      "val_mae": 0.7616273760795593,
+      "seconds": 212.56955337524414
+    }
+  ],
+  "n_parameters": 466332,
+  "train_seconds": 2059.3937253952026,
+  "seconds_per_epoch": 216.65082761645317,
+  "device": "cpu",
+  "environment": {
+    "python": "3.14.3",
+    "torch": "2.15.0+cpu",
+    "cuda": null,
+    "gpu": null
+  },
+  "config": {
+    "data": {
+      "root": "./dataset",
+      "seq_len": 96,
+      "pred_len": 192,
+      "features": "M",
+      "scale": true,
+      "name": "ETTh1",
+      "file": "ETT-small/ETTh1.csv",
+      "loader": "ett_hour",
+      "n_vars": 7,
+      "freq_hours": 1.0,
+      "known_periods": [
+        24,
+        168
+      ]
+    },
+    "train": {
+      "epochs": 15,
+      "patience": 4,
+      "batch_size": 32,
+      "max_batches": 150,
+      "lr": 0.0005,
+      "weight_decay": 0.0,
+      "lr_schedule": "cosine",
+      "grad_clip": 5.0,
+      "num_workers": 0,
+      "amp": false,
+      "seed": 2021
+    },
+    "eval": {
+      "pbse_bands": [
+        [
+          0.0,
+          0.1
+        ],
+        [
+          0.1,
+          0.3
+        ],
+        [
+          0.3,
+          0.6
+        ],
+        [
+          0.6,
+          1.0
+        ]
+      ],
+      "pbse_band_names": [
+        "trend",
+        "low",
+        "mid",
+        "high"
+      ],
+      "val_max_batches": 120
+    },
+    "log": {
+      "results_dir": "./results/runs",
+      "checkpoint_dir": "./checkpoints",
+      "save_checkpoint": false,
+      "verbose": true
+    },
+    "model": {
+      "channel_mixing": true,
+      "name": "autoformer",
+      "d_model": 128,
+      "n_layers": 2,
+      "n_heads": 8,
+      "d_ff": 256,
+      "dropout": 0.1,
+      "moving_avg": 25,
+      "factor": 3
+    },
+    "loss": {
+      "spectral_weight": 0.0
+    }
+  }
+}

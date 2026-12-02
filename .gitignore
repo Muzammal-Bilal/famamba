@@ -30,6 +30,3 @@ venv/
 
 # Downloaded Kaggle kernel output; the result JSONs are merged into results/.
 kaggle/out/
-
-# Runs archived from the CPU-only sweep, kept for the hardware comparison.
-results/runs_cpu/

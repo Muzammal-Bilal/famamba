@@ -1,0 +1,310 @@
+{
+  "name": "ETTh1_famamba_L48_H96_s2021_abl_lookback_48",
+  "dataset": "ETTh1",
+  "model": "famamba",
+  "seq_len": 48,
+  "pred_len": 96,
+  "seed": 2021,
+  "tag": "abl_lookback_48",
+  "smoke": false,
+  "test": {
+    "mse": 0.464914851821752,
+    "mae": 0.4518927316599609,
+    "pbse_trend": 0.2836556531672995,
+    "hfrr_trend": 0.9452474918359737,
+    "pbse_low": 0.633105678751558,
+    "hfrr_low": 0.34741140233292256,
+    "pbse_mid": 1.1994445947909627,
+    "hfrr_mid": 0.20921157422425324,
+    "pbse_high": 1.3065684128696786,
+    "hfrr_high": 0.3107445018996796
+  },
+  "val": {
+    "mse": 0.727947437126249,
+    "mae": 0.5762017693021843,
+    "pbse_trend": 0.43056683004412466,
+    "hfrr_trend": 0.898917159754018,
+    "pbse_low": 0.684232133715079,
+    "hfrr_low": 0.4448869261798638,
+    "pbse_mid": 1.2034968688156504,
+    "hfrr_mid": 0.21244798951987945,
+    "pbse_high": 1.2573428183947122,
+    "hfrr_high": 0.2636622029819312
+  },
+  "best_epoch": 9,
+  "epochs_run": 12,
+  "max_batches": 60,
+  "batches_per_epoch": 60,
+  "history": [
+    {
+      "epoch": 0,
+      "batches": 60,
+      "train_loss": 0.5993554984529813,
+      "val_mse": 0.8600585161349474,
+      "val_mae": 0.6406855923788888,
+      "seconds": 55.04123377799988
+    },
+    {
+      "epoch": 1,
+      "batches": 60,
+      "train_loss": 0.512467356522878,
+      "val_mse": 0.7886772269294375,
+      "val_mae": 0.6089675323271648,
+      "seconds": 63.581435680389404
+    },
+    {
+      "epoch": 2,
+      "batches": 60,
+      "train_loss": 0.4835083658496539,
+      "val_mse": 0.775837906511315,
+      "val_mae": 0.6043701001576015,
+      "seconds": 62.21539807319641
+    },
+    {
+      "epoch": 3,
+      "batches": 60,
+      "train_loss": 0.4818952888250351,
+      "val_mse": 0.7458508917779634,
+      "val_mae": 0.5885863742787084,
+      "seconds": 60.15871715545654
+    },
+    {
+      "epoch": 4,
+      "batches": 60,
+      "train_loss": 0.45756305307149886,
+      "val_mse": 0.7337214002361545,
+      "val_mae": 0.5810790892803308,
+      "seconds": 61.59430503845215
+    },
+    {
+      "epoch": 5,
+      "batches": 60,
+      "train_loss": 0.4554689168930054,
+      "val_mse": 0.7132335596786433,
+      "val_mae": 0.5712342035202753,
+      "seconds": 65.5439875125885
+    },
+    {
+      "epoch": 6,
+      "batches": 60,
+      "train_loss": 0.4491072709361712,
+      "val_mse": 0.7128918013531408,
+      "val_mae": 0.5710196685997438,
+      "seconds": 67.24880862236023
+    },
+    {
+      "epoch": 7,
+      "batches": 60,
+      "train_loss": 0.4345193530122439,
+      "val_mse": 0.7141570936549794,
+      "val_mae": 0.5716872349445954,
+      "seconds": 69.0791187286377
+    },
+    {
+      "epoch": 8,
+      "batches": 60,
+      "train_loss": 0.4303735539317131,
+      "val_mse": 0.7028856581939763,
+      "val_mae": 0.5664427084324164,
+      "seconds": 65.91640663146973
+    },
+    {
+      "epoch": 9,
+      "batches": 60,
+      "train_loss": 0.4335367421309153,
+      "val_mse": 0.6999722123146057,
+      "val_mae": 0.5654836851797063,
+      "seconds": 66.7890362739563
+    },
+    {
+      "epoch": 10,
+      "batches": 60,
+      "train_loss": 0.43173077603181204,
+      "val_mse": 0.7039336993064715,
+      "val_mae": 0.5672402397378699,
+      "seconds": 63.71551823616028
+    },
+    {
+      "epoch": 11,
+      "batches": 60,
+      "train_loss": 0.4213622957468033,
+      "val_mse": 0.7027931461086521,
+      "val_mae": 0.5667561256524288,
+      "seconds": 51.06624507904053
+    }
+  ],
+  "n_parameters": 50562,
+  "train_seconds": 1017.670065164566,
+  "seconds_per_epoch": 62.66251756747564,
+  "device": "cpu",
+  "environment": {
+    "python": "3.14.3",
+    "torch": "2.15.0+cpu",
+    "cuda": null,
+    "gpu": null
+  },
+  "config": {
+    "data": {
+      "root": "./dataset",
+      "seq_len": 48,
+      "pred_len": 96,
+      "features": "M",
+      "scale": true,
+      "name": "ETTh1",
+      "file": "ETT-small/ETTh1.csv",
+      "loader": "ett_hour",
+      "n_vars": 7,
+      "freq_hours": 1.0,
+      "known_periods": [
+        24,
+        168
+      ]
+    },
+    "train": {
+      "epochs": 12,
+      "patience": 3,
+      "batch_size": 32,
+      "max_batches": 60,
+      "lr": 0.0005,
+      "weight_decay": 0.0,
+      "lr_schedule": "cosine",
+      "grad_clip": 5.0,
+      "num_workers": 0,
+      "amp": false,
+      "seed": 2021
+    },
+    "eval": {
+      "pbse_bands": [
+        [
+          0.0,
+          0.1
+        ],
+        [
+          0.1,
+          0.3
+        ],
+        [
+          0.3,
+          0.6
+        ],
+        [
+          0.6,
+          1.0
+        ]
+      ],
+      "pbse_band_names": [
+        "trend",
+        "low",
+        "mid",
+        "high"
+      ],
+      "val_max_batches": 60
+    },
+    "log": {
+      "results_dir": "./results/runs",
+      "checkpoint_dir": "./checkpoints",
+      "save_checkpoint": false,
+      "verbose": true
+    },
+    "model": {
+      "channel_mixing": true,
+      "name": "famamba",
+      "d_model": 64,
+      "n_layers": 1,
+      "d_state": 2,
+      "d_conv": 4,
+      "expand": 1,
+      "dropout": 0.1,
+      "n_bands": 2,
+      "head_dim": 32,
+      "bidirectional": false,
+      "chunk_size": 8,
+      "grad_checkpoint": false,
+      "lsd": {
+        "enabled": true,
+        "mode": "learnable",
+        "init_from_periodogram": true,
+        "learn_centers": true,
+        "learn_widths": true,
+        "min_width": 0.01
+      },
+      "brs6": {
+        "complex_poles": true,
+        "decouple_delta": true,
+        "lock_resonance": true,
+        "learn_omega": true,
+        "dt_min": 0.001,
+        "dt_max": 0.1
+      }
+    },
+    "loss": {
+      "spectral_weight": 0.1,
+      "spectral_norm": "l1",
+      "energy_weighted_bands": true
+    },
+    "ablation": {
+      "tag": "lookback_48",
+      "study": "lookback",
+      "description": "lookback 48"
+    }
+  },
+  "ablation": {
+    "tag": "lookback_48",
+    "study": "lookback",
+    "description": "lookback 48"
+  },
+  "bands": {
+    "centres": [
+      0.0,
+      0.04533915966749191,
+      0.08157612383365631
+    ],
+    "widths": [
+      0.02024911344051361,
+      0.02049247920513153,
+      0.11456753313541412
+    ],
+    "periods": [
+      Infinity,
+      22.055988847914136,
+      12.258488795558884
+    ],
+    "gates": [
+      0.09474433958530426,
+      0.4212656021118164,
+      0.4839901328086853
+    ],
+    "poles": [
+      {
+        "radius": [
+          0.9900765419006348,
+          0.9803395867347717
+        ],
+        "angle": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "radius": [
+          0.9950677752494812,
+          0.9951086044311523
+        ],
+        "angle": [
+          0.2523445188999176,
+          0.31543755531311035
+        ]
+      },
+      {
+        "radius": [
+          0.9950241446495056,
+          0.9950195550918579
+        ],
+        "angle": [
+          0.3606970012187958,
+          0.6668041944503784
+        ]
+      }
+    ]
+  }
+}
