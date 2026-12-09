@@ -56,6 +56,21 @@ def table2_datasets() -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def _blockify(frame: pd.DataFrame, column: str) -> pd.DataFrame:
+    """Name a repeated key once per block instead of once per row.
+
+    A thirty-two row table that prints "ETTh1" eight times reads as thirty-two
+    unrelated rows and spends a column's width doing it. Printing the name on
+    the first row of each block makes the four dataset groups visible at a
+    glance and leaves the freed width to the numbers.
+    """
+    if frame.empty or column not in frame.columns:
+        return frame
+    out = frame.copy()
+    out[column] = out[column].mask(out[column].eq(out[column].shift()), "")
+    return out
+
+
 def _metric_block(agg: pd.DataFrame, metric: str) -> pd.DataFrame:
     """Long-form (dataset, horizon) x model table for one metric."""
     table = pivot_metric(agg, metric)
@@ -67,7 +82,7 @@ def _metric_block(agg: pd.DataFrame, metric: str) -> pd.DataFrame:
                                  **MODEL_LABELS})
 
 
-def table3_main(agg: pd.DataFrame) -> pd.DataFrame:
+def table3_main_results(agg: pd.DataFrame) -> pd.DataFrame:
     """MSE and MAE for every model on every dataset-horizon cell."""
     mse = _metric_block(agg, "mse_mean")
     mae = _metric_block(agg, "mae_mean")
@@ -92,8 +107,8 @@ def table3_main(agg: pd.DataFrame) -> pd.DataFrame:
     # what is a mean over three seeds.
     for column in out.columns:
         if column not in ("Dataset", "Horizon", "Metric"):
-            out[column] = out[column].map(lambda v: fmt(v, 4))
-    return out.reset_index(drop=True)
+            out[column] = out[column].map(lambda v: fmt(v, 3))
+    return _blockify(out.reset_index(drop=True), "Dataset")
 
 
 def table4_pbse(agg: pd.DataFrame) -> pd.DataFrame:
@@ -122,7 +137,7 @@ def table4_pbse(agg: pd.DataFrame) -> pd.DataFrame:
                 row[f"PBSE {band}"] = fmt(record.get(f"pbse_{band}", np.nan))
             row["HFRR high"] = fmt(record.get("hfrr_high", np.nan))
             rows.append(row)
-    return pd.DataFrame(rows)
+    return _blockify(pd.DataFrame(rows), "Dataset")
 
 
 def table5_ablations(frame: pd.DataFrame) -> pd.DataFrame:
@@ -181,7 +196,7 @@ def table6_efficiency() -> pd.DataFrame:
         "Model", key=lambda s: s.map(order)).reset_index(drop=True)
 
 
-def table7_published(agg: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+def table9_published(agg: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Our numbers beside published numbers, with the differences stated.
 
     This table exists because the rubric asks for a comparison against
@@ -223,7 +238,7 @@ def table7_published(agg: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     legend = pd.DataFrame(
         [{"Key": note, "Protocol difference": text} for text, note in keys.items()])
     legend.attrs["sources"] = sources
-    return pd.DataFrame(rows), legend
+    return _blockify(pd.DataFrame(rows), "Dataset"), legend
 
 
 def _relative(ours: float, published: float) -> float:
@@ -233,7 +248,56 @@ def _relative(ours: float, published: float) -> float:
     return 100.0 * (ours - published) / published
 
 
-def table8_significance(agg: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+def _fmt_p(p: float) -> str:
+    """A p-value printed at a precision it actually has.
+
+    Four decimal places turn the smallest attainable exact Wilcoxon p-value
+    at sixteen pairs, 2/2^16, into "0.0000", which reads as zero and is not a
+    number the test can produce. Below the point where fixed notation stops
+    carrying information the value is written in scientific form instead.
+    """
+    if not np.isfinite(p):
+        return "--"
+    return f"{p:.2e}" if p < 1e-3 else f"{p:.4f}"
+
+
+def table7_descriptive(agg: pd.DataFrame) -> pd.DataFrame:
+    """How FAMamba compares with each baseline, without an inferential claim.
+
+    Wins, losses and the two aggregations of the relative difference, which
+    are the quantities the cells support directly. The paired tests are in
+    the appendix, where the dependence between horizons within a dataset can
+    be stated alongside them.
+    """
+    table = stats_module.paired_table(agg)
+    if table.empty or "famamba" not in table.columns:
+        return pd.DataFrame()
+    ranks = table.rank(axis=1, method="average").mean(axis=0)
+
+    ours = table["famamba"]
+    rows = []
+    for model in [m for m in MODEL_ORDER if m in table.columns and m != "famamba"]:
+        theirs = table[model]
+        cellwise = (theirs - ours) / theirs
+        rows.append({
+            "Baseline": MODEL_LABELS[model],
+            "Cells": len(table),
+            "Wins / losses": f"{int((cellwise > 0).sum())} / "
+                             f"{int((cellwise < 0).sum())}",
+            "Mean of cellwise diff. (%)": fmt(100 * cellwise.mean(), 1),
+            "Diff. of mean MSE (%)": fmt(
+                100 * (theirs.mean() - ours.mean()) / theirs.mean(), 1),
+            "Mean rank": fmt(ranks[model], 2),
+        })
+    rows.append({
+        "Baseline": MODEL_LABELS["famamba"], "Cells": len(table),
+        "Wins / losses": "--", "Mean of cellwise diff. (%)": "--",
+        "Diff. of mean MSE (%)": "--", "Mean rank": fmt(ranks["famamba"], 2),
+    })
+    return pd.DataFrame(rows)
+
+
+def table10_significance(agg: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Wilcoxon against each baseline, and the Friedman/Nemenyi ranking."""
     wilcoxon = stats_module.wilcoxon_against_baselines(agg)
     if not wilcoxon.empty:
@@ -242,13 +306,10 @@ def table8_significance(agg: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
             "Cells": wilcoxon["cells"],
             "Wins / losses": wilcoxon["wins"].astype(str) + " / "
                              + wilcoxon["losses"].astype(str),
-            "Mean relative MSE gain": (100 * wilcoxon["mean_relative_gain"]).map(
-                lambda v: fmt(v, 2)),
-            "Wilcoxon p": wilcoxon["p_value"].map(lambda p: f"{p:.4f}"),
+            "Wilcoxon W": wilcoxon["wilcoxon_W"].map(lambda v: fmt(v, 1)),
+            "Uncorrected p": wilcoxon["p_value"].map(_fmt_p),
             "Rank-biserial effect": wilcoxon["rank_biserial"].map(
                 lambda v: fmt(v, 3)),
-            "Significant (a=0.05)": wilcoxon["significant_at_0.05"].map(
-                {True: "yes", False: "no"}),
         })
 
     friedman = stats_module.friedman_nemenyi(agg)
@@ -269,8 +330,11 @@ def main() -> None:
     agg = aggregate_seeds(main_runs(frame)) if not frame.empty else pd.DataFrame()
 
     literature.check()
-    write_table(literature.comparison_table(), "table1_literature",
-                "Table 1. Comparison of representative studies in long-horizon "
+    write_table(literature.closest_table(), "table1_closest",
+                "Table 1. The most closely related methods, by where frequency "
+                "information enters and what happens to the transition poles.")
+    write_table(literature.comparison_table(), "table8_literature",
+                "Table 8. Comparison of representative studies in long-horizon "
                 "forecasting and state-space sequence modelling.")
     write_table(literature.reference_list(), "references",
                 f"Reference list ({len(literature.REFERENCES)} entries).")
@@ -278,10 +342,10 @@ def main() -> None:
                 "Table 2. Benchmark datasets, sampling rates and split sizes.")
 
     if agg.empty:
-        print("no benchmark runs yet; tables 3-8 skipped")
+        print("no benchmark runs yet; the result tables are skipped")
         return
 
-    write_table(table3_main(agg), "table3_main_results",
+    write_table(table3_main_results(agg), "table3_main_results",
                 "Table 3. Multivariate forecasting error on the four benchmarks. "
                 "Lookback 96; lower is better.")
     write_table(table4_pbse(agg), "table4_pbse",
@@ -297,21 +361,27 @@ def main() -> None:
         write_table(efficiency, "table6_efficiency",
                     "Table 6. Model size and wall-clock cost under the shared "
                     "protocol.")
-    published, protocol_legend = table7_published(agg)
-    write_table(published, "table7_published",
-                "Table 7. Published results beside ours. The protocols differ; "
+    descriptive = table7_descriptive(agg)
+    if not descriptive.empty:
+        write_table(descriptive, "table7_descriptive",
+                    "Table 7. FAMamba against each baseline over the paired "
+                    "cells, reported descriptively.")
+    published, protocol_legend = table9_published(agg)
+    write_table(published, "table9_published",
+                "Table 9. Published results beside ours. The protocols differ; "
                 "the final column keys each pair to the legend that states how.")
     if not protocol_legend.empty:
-        write_table(protocol_legend, "table7_protocol_notes",
-                    "Legend for Table 7: why each published/measured pair is "
+        write_table(protocol_legend, "table9_protocol_notes",
+                    "Legend for Table 9: why each published/measured pair is "
                     "not a like-for-like comparison.")
-    wilcoxon, ranks = table8_significance(agg)
+    wilcoxon, ranks = table10_significance(agg)
     if not wilcoxon.empty:
-        write_table(wilcoxon, "table8_significance",
-                    "Table 8. Wilcoxon signed-rank tests of FAMamba against each "
-                    "baseline over the paired dataset-horizon cells.")
-        write_table(ranks, "table8b_mean_ranks",
-                    "Table 8b. Mean Friedman rank over the paired cells.")
+        write_table(wilcoxon, "table10_significance",
+                    "Table 10. Wilcoxon signed-rank tests of FAMamba against "
+                    "each baseline over the paired dataset-horizon cells. "
+                    "Uncorrected; see the appendix text.")
+        write_table(ranks, "table10b_mean_ranks",
+                    "Table 10b. Mean Friedman rank over the paired cells.")
     stats_module.run()
 
 

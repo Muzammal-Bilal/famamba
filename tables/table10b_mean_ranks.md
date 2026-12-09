@@ -1,4 +1,4 @@
-**Table 8b. Mean Friedman rank over the paired cells.**
+**Table 10b. Mean Friedman rank over the paired cells.**
 
 | Model | Mean rank |
 | --- | --- |

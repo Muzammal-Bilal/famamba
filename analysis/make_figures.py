@@ -167,55 +167,39 @@ def figure3_architecture() -> str:
 
     pale, band, ours, head = "#eef3f8", "#dceaf5", "#cfe0ef", "#f3e6e6"
 
-    # --- heading and the two sentences a reader needs before the boxes ---
-    ax.text(0, 98.5, "Frequency-Aware Mamba (FAMamba)", fontsize=11, weight="bold")
-    ax.text(0, 95.2,
-            "Shaded blue: the two contributions. Everything else is standard. "
-            "Band $k$ receives only the\n"
-            "spectral content of its own band, and its poles sit on the unit "
-            "circle at that band's centre\n"
-            "frequency, so memory length and passband are set by separate "
-            "parameters.",
-            fontsize=7.4, color="#333333", linespacing=1.45, va="top")
+    # The diagram carries the components and the flow; what each stage means
+    # is in the caption, where it can be read at full size.
+    ax.text(0, 97.5, "Frequency-Aware Mamba (FAMamba)", fontsize=11, weight="bold")
 
     # --- input and normalisation ---
     box(10, 73, 33, 11,
-        "Input window\n" r"$X \in \mathbb{R}^{L \times V}$,  L = 96", pale)
-    box(53, 73, 28, 11, "RevIN\ninstance normalise", pale)
+        "Input window\n" r"$X \in \mathbb{R}^{L \times V}$", pale)
+    box(53, 73, 28, 11, "RevIN\nnormalise", pale)
     arrow((43, 78.5), (53, 78.5))
 
     # --- decomposition ---
     box(30, 55, 40, 14,
         "Learnable Spectral Decomposition\n"
-        r"$M_k = \mathrm{softmax}_k\!\left(\frac{-(f-c_k)^2}{2s_k^2}\right)$"
-        "\npartition of unity over rFFT bins",
-        band, size=7.4)
+        r"$M_k = \mathrm{softmax}_k\!\left(\frac{-(f-c_k)^2}{2s_k^2}\right)$",
+        band, size=7.8)
     arrow((67, 73), (57, 69), rad=-0.22)
-    ax.text(14, 62, "learned centres\n$c_k$, widths $s_k$", ha="center",
-            va="center", fontsize=7.2, style="italic", color="#444444")
-    ax.text(86, 62, "one selective scan\nper band, $O(L)$ work", ha="center",
-            va="center", fontsize=7.2, style="italic", color="#444444")
 
-    # --- the three band branches, side by side under the decomposition ---
+    # --- the band branches, side by side under the decomposition ---
     branch_x = [1, 35, 69]
     labels = [
-        ("Trend branch  ($k=0$, DC)",
-         "real poles, " r"$\lambda=-\alpha$" "\n(long memory,\nno resonance)"),
+        ("Trend branch  ($k=0$)", r"real poles,  $\lambda = -\alpha$"),
         ("Seasonal branch  $k=1$",
-         "BR-S6: " r"$\bar\lambda = e^{-\Delta_t\alpha}e^{j\omega_1}$"
-         "\n" r"$\omega_1$ tied to $c_1$"),
+         r"BR-S6:  $\bar\lambda = e^{-\Delta_t\alpha}e^{j\omega_1}$"),
         ("Seasonal branch  $k=2$",
-         "BR-S6: " r"$\bar\lambda = e^{-\Delta_t\alpha}e^{j\omega_2}$"
-         "\n" r"$\omega_2$ tied to $c_2$"),
+         r"BR-S6:  $\bar\lambda = e^{-\Delta_t\alpha}e^{j\omega_2}$"),
     ]
     for index, (x, (title, body)) in enumerate(zip(branch_x, labels)):
         face = head if index == 0 else ours
-        box(x, 33, 30, 15, f"{title}\n{body}", face, size=7.3)
+        box(x, 33, 30, 15, f"{title}\n{body}", face, size=7.6)
         arrow((50, 55), (x + 15, 48), rad=0.18 * (1 if x < 35 else -1) if x != 35 else 0)
 
     # --- fusion, head, denormalisation ---
-    box(2, 14, 29, 12,
-        "Band fusion\nstatic logits $\\times$ content gate", band, size=7.4)
+    box(2, 14, 29, 12, "Band fusion\ngated sum", band, size=7.8)
     # The two right-hand branches bow *under* the row on their way to fusion;
     # curving them the other way routes them straight through the k=1 box.
     for (x, target, rad) in [(branch_x[0], 10, 0.0), (branch_x[1], 17, -0.10),
@@ -228,15 +212,14 @@ def figure3_architecture() -> str:
     arrow((60, 20), (65, 20))
 
     # --- the loss, shown as a separate path so it is clearly training-only ---
-    box(28, 0, 46, 10,
-        "Loss  " r"$\mathcal{L} = \mathrm{MSE} + \lambda\,\mathcal{L}_{\mathrm{spec}}$"
-        "\n" r"$\mathcal{L}_{\mathrm{spec}}$: band-normalised $L_1$ on $|\mathcal{F}|$",
-        "#f7f2e7", size=7.4)
-    arrow((79, 14), (74, 7), colour="#8a7a55", rad=0.25)
-    ax.text(88, 8, "training\nonly", fontsize=7, color="#8a7a55",
+    box(28, 1, 46, 10,
+        "Loss  " r"$\mathcal{L} = \mathrm{MSE} + \lambda\,\mathcal{L}_{\mathrm{spec}}$",
+        "#f7f2e7", size=7.8)
+    arrow((79, 14), (74, 8), colour="#8a7a55", rad=0.25)
+    ax.text(88, 9, "training\nonly", fontsize=7.2, color="#8a7a55",
             ha="center", style="italic")
 
-    return style.save(fig, FIG_DIR / "fig3_architecture.png")
+    return style.save(fig, FIG_DIR / "fig2_architecture.png")
 
 
 # --------------------------------------------------------------------------
@@ -392,13 +375,17 @@ def figure6_qualitative() -> str | None:
         paths = available[dataset]
         reference = np.load(next(iter(paths.values())))
         true = reference["true"]
-        # Two windows: one typical, one where the signal is most oscillatory,
-        # which is where a low-pass model should visibly fail.
-        energy = np.abs(np.diff(true[:, :, -1], axis=1)).sum(axis=1)
-        picks = [int(np.argsort(energy)[len(energy) // 2]), int(np.argmax(energy))]
+        # Both windows are chosen by a stated rule rather than sampled, and
+        # the rule is named in each panel title so the reader is not left to
+        # assume these are representative draws. Roughness here is the total
+        # absolute step-to-step change of the target, which stands in for
+        # high-frequency content without needing a second transform.
+        roughness = np.abs(np.diff(true[:, :, -1], axis=1)).sum(axis=1)
+        picks = [int(np.argsort(roughness)[len(roughness) // 2]),
+                 int(np.argmax(roughness))]
 
-        for col, (index, caption) in enumerate(zip(picks, ["typical window",
-                                                           "most oscillatory window"])):
+        titles = ["median-roughness window", "roughest window"]
+        for col, (index, caption) in enumerate(zip(picks, titles)):
             ax = axes[row][col]
             ax.plot(true[index, :, -1], color="0.15", lw=1.6, label="ground truth")
             for model, path in paths.items():
@@ -407,7 +394,8 @@ def figure6_qualitative() -> str | None:
                         lw=1.5 if model == "famamba" else 1.0,
                         ls="-" if model == "famamba" else "--",
                         label=MODEL_LABELS[model], alpha=0.95)
-            ax.set_title(f"({'ab'[col]}) {dataset} - {caption}")
+            ax.set_title(f"({'ab'[col]}) {dataset} OT, {caption} "
+                         f"(index {index} of {len(roughness)})")
             ax.set_xlabel("step ahead")
             ax.set_ylabel("standardised value")
             style.tidy(ax)
@@ -594,7 +582,7 @@ def _critical_difference(ax, mean_ranks: dict, cd: float, n_cells: int) -> None:
 
     ax.plot([low + 0.1, low + 0.1 + cd], [1.55, 1.55], color="0.2", lw=1.6)
     ax.text(low + 0.1 + cd / 2, 1.72, f"CD = {cd:.2f}", ha="center", fontsize=8)
-    ax.set_title(f"(c) Critical difference, {n_cells} cells", fontsize=9.5)
+    ax.set_title(f"Mean rank over {n_cells} dataset-horizon cells", fontsize=9.5)
 
 
 def figure8_efficiency(agg: pd.DataFrame) -> str | None:
@@ -608,12 +596,8 @@ def figure8_efficiency(agg: pd.DataFrame) -> str | None:
         return None
 
     style.apply()
-    # The critical-difference diagram hangs its model names off a rank axis
-    # and is unreadable in a third of the page, so it takes the full lower row.
-    fig, panels = plt.subplot_mosaic([["a", "b"], ["c", "c"]],
-                                     figsize=(style.PAGE_WIDTH, 6.0),
-                                     height_ratios=[1.0, 1.25])
-    axes = [panels["a"], panels["b"], panels["c"]]
+    fig, grid = plt.subplots(1, 2, figsize=(style.PAGE_WIDTH, 3.1))
+    axes = list(grid)
 
     # (a) Accuracy against cost, where down-and-left is better.
     ax = axes[0]
@@ -681,15 +665,78 @@ def figure8_efficiency(agg: pd.DataFrame) -> str | None:
                   handlelength=1.4, handletextpad=0.4, loc="upper left")
     style.tidy(ax)
 
-    # (c) The critical-difference diagram.
-    if "error" not in friedman and friedman.get("critical_difference"):
-        _critical_difference(axes[2], friedman["mean_ranks"],
-                             friedman["critical_difference"], friedman["n_cells"])
-    else:
-        axes[2].axis("off")
-
     fig.tight_layout()
     return style.save(fig, FIG_DIR / "fig8_efficiency.png")
+
+
+def figure9_ranks(agg: pd.DataFrame) -> str | None:
+    """Mean rank per model, with the range of ranks each one attained.
+
+    Purely descriptive: it counts where each model placed in each cell and
+    says nothing about significance. The inferential reading of the same
+    ranks is Figure 10, kept in the appendix with its caveats.
+    """
+    import matplotlib.pyplot as plt
+
+    table = stats_module.paired_table(agg, "mse_mean") if not agg.empty else pd.DataFrame()
+    if table.empty or table.shape[1] < 2:
+        return None
+
+    per_cell = table.rank(axis=1, method="average")
+    order = per_cell.mean(axis=0).sort_values()
+    n_cells = per_cell.shape[0]
+
+    style.apply()
+    fig, ax = plt.subplots(figsize=(style.PAGE_WIDTH, 2.6))
+    positions = np.arange(len(order))
+    for position, model in zip(positions, order.index):
+        column = per_cell[model]
+        ax.barh(position, column.mean(), height=0.62,
+                color=style.PALETTE[model], edgecolor="white", linewidth=0.8,
+                zorder=3)
+        # The spread of ranks attained matters as much as the mean: a model
+        # can average third by always placing third or by alternating first
+        # and sixth, and those are different findings.
+        ax.plot([column.min(), column.max()], [position, position],
+                color="0.25", lw=1.1, zorder=4,
+                marker="|", ms=6, mew=1.1)
+        ax.text(column.mean() - 0.08, position, f"{column.mean():.2f}",
+                ha="right", va="center", fontsize=7.4, color="white",
+                zorder=5, fontweight="bold")
+
+    ax.set_yticks(positions)
+    ax.set_yticklabels([MODEL_LABELS.get(m, m).split(" (")[0] for m in order.index],
+                       fontsize=8)
+    ax.invert_yaxis()
+    ax.set_xlim(0, len(order) + 0.5)
+    ax.set_xticks(range(1, len(order) + 1))
+    ax.set_xlabel(f"rank by test MSE over {n_cells} dataset-horizon cells "
+                  f"(1 is best)")
+    style.tidy(ax)
+    fig.tight_layout()
+    return style.save(fig, FIG_DIR / "fig9_ranks.png")
+
+
+def figure10_cd(agg: pd.DataFrame) -> str | None:
+    """The critical-difference diagram, on its own in the appendix.
+
+    Separated from the efficiency panels because it reports an inferential
+    result the main text no longer rests on. Its caption, not the drawing,
+    carries the qualification that the sixteen cells are four horizons within
+    each of four datasets and so are not independent observations.
+    """
+    import matplotlib.pyplot as plt
+
+    friedman = stats_module.friedman_nemenyi(agg) if not agg.empty else {"error": "no runs"}
+    if "error" in friedman or not friedman.get("critical_difference"):
+        return None
+
+    style.apply()
+    fig, ax = plt.subplots(figsize=(style.PAGE_WIDTH, 2.9))
+    _critical_difference(ax, friedman["mean_ranks"],
+                         friedman["critical_difference"], friedman["n_cells"])
+    fig.tight_layout()
+    return style.save(fig, FIG_DIR / "fig10_cd.png")
 
 
 def main() -> None:
@@ -706,6 +753,8 @@ def main() -> None:
         ("fig6 qualitative", lambda: figure6_qualitative()),
         ("fig7 interpretability", lambda: figure7_interpretability()),
         ("fig8 efficiency", lambda: figure8_efficiency(agg)),
+        ("fig9 ranks", lambda: figure9_ranks(agg)),
+        ("fig10 cd", lambda: figure10_cd(agg)),
     ]
     for label, builder in builders:
         result = builder()
@@ -714,7 +763,7 @@ def main() -> None:
     print(f"\n{len(produced)} figures written, {len(skipped)} skipped for missing inputs")
     for label in skipped:
         print("  skipped:", label)
-    print("  figure 2 is produced by analysis/theory.py")
+    print("  figure 3 is produced by analysis/theory.py")
 
 
 if __name__ == "__main__":

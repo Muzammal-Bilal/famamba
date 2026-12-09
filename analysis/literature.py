@@ -49,10 +49,11 @@ REFERENCES: dict[str, str] = {
         "Conference on Learning Representations (ICLR). arXiv:2410.02035."
     ),
     "wang2025oversmoothing": (
-        "Wang, P., Zheng, H., Dai, S., Wang, Y., Gu, X., Wu, Y. and Wang, X. "
-        "(2025) 'Understanding and mitigating bottlenecks of state space models "
-        "through the lens of recency and over-smoothing', in International "
-        "Conference on Learning Representations (ICLR). arXiv:2501.00658."
+        "Wang, P., Cai, R., Wang, Y., Zhu, J., Srivastava, P., Wang, Z. and "
+        "Li, P. (2025) 'Understanding and mitigating bottlenecks of state space "
+        "models through the lens of recency and over-smoothing', in "
+        "International Conference on Learning Representations (ICLR). "
+        "arXiv:2501.00658."
     ),
     "ahamed2024timemachine": (
         "Ahamed, M.A. and Cheng, Q. (2024) 'TimeMachine: a time series is worth "
@@ -68,27 +69,27 @@ REFERENCES: dict[str, str] = {
         "Liang, A., Jiang, X., Sun, Y., Shi, X. and Li, K. (2024) 'Bi-Mamba+: "
         "bidirectional Mamba for time series forecasting', arXiv:2404.15772."
     ),
-    "wu2025decmamba": (
-        "Wu, J., Yang, H., Zhao, Q. and Wang, X. (2025) 'DecMamba: Mamba "
-        "utilizing series decomposition for multivariate time series "
+    "zhang2025decmamba": (
+        "Zhang, J., Cao, G., Liu, Z., Ding, Y. and Feng, J. (2025) 'DecMamba: "
+        "Mamba utilizing series decomposition for multivariate time series "
         "forecasting', Computers, Materials and Continua, 82(1), pp. 1049-1068."
     ),
     "ye2025karma": (
-        "Ye, H., Duan, G., Zeng, H., Zhu, Y., Meng, L. and Zhu, Y. (2025) "
+        "Ye, H., Duan, G., Zeng, H., Zhu, Y., Meng, L., Zheng, X. and Zhu, Y. "
+        "(2025) "
         "'KARMA: a multilevel decomposition hybrid Mamba framework for "
         "multivariate long-term time series forecasting', arXiv:2506.08939."
     ),
     "zhang2025fldmamba": (
-        "Zhang, Q., Yu, C., Wu, T., Wang, H., Yu, Y., Cao, Y., Yin, H. and Yiu, "
-        "S.M. (2025) 'FLDmamba: integrating Fourier and Laplace transform "
+        "Zhang, Q., Yu, C., Wang, H., Yan, Y., Cao, Y., Yiu, S.M., Wu, T. and "
+        "Yin, H. (2025) 'FLDmamba: integrating Fourier and Laplace transform "
         "decomposition with Mamba for enhanced time series prediction', "
         "arXiv:2507.12803."
     ),
-    "jiang2025adamamba": (
-        "Jiang, X., Loo, M., Li, W., Zhang, M., Guan, J. and Zhou, S. (2025) "
-        "'AdaMamba: an adaptive state space model for accommodating "
-        "time-frequency heterogeneity in long-term time series forecasting', "
-        "arXiv preprint."
+    "jiang2026adamamba": (
+        "Jiang, X., Loo, M., Li, W., Zhang, M., Guan, J. and Zhou, S. (2026) "
+        "'AdaMamba: adaptive frequency-gated Mamba for long-term time series "
+        "forecasting', arXiv:2604.23239."
     ),
     "liu2024itransformer": (
         "Liu, Y., Hu, T., Zhang, H., Wu, H., Wang, S., Ma, L. and Long, M. "
@@ -272,12 +273,12 @@ STUDIES: list[dict[str, str]] = [
         "limitation": "Gating changes what is remembered, not what is representable",
     },
     {
-        "key": "wu2025decmamba",
+        "key": "zhang2025decmamba",
         "study": "DecMamba (2025)",
         "family": "Decomposition + Mamba",
         "method": "Adaptive kernel search per variable, separate backbones, gated decoder",
         "datasets": "Seven benchmarks including ETT, ECL, Weather",
-        "result": "Outperformed ten baselines, largest gains on the seasonal part",
+        "result": "Beat ten state-of-the-art models across seven real-world datasets",
         "limitation": "Adapts the kernel but still routes both parts through real poles",
     },
     {
@@ -299,22 +300,22 @@ STUDIES: list[dict[str, str]] = [
         "limitation": "Informs the representation, not pole placement; poles stay real",
     },
     {
-        "key": "jiang2025adamamba",
-        "study": "AdaMamba (2025)",
+        "key": "jiang2026adamamba",
+        "study": "AdaMamba (2026)",
         "family": "Frequency-gated Mamba",
-        "method": "Adaptive frequency gating reweights spectra before the backbone",
-        "datasets": "ETT, ECL, Weather, Traffic",
-        "result": "Gains attributed to time-frequency heterogeneity across variables",
-        "limitation": "Cannot create a passband where the recurrence has none",
+        "method": "Context-dependent frequency bases drive a time-frequency gate inside the state update",
+        "datasets": "Four ETT variants, ILI, Weather, Exchange, plus four domain sets",
+        "result": "11.5% MSE reduction on ILI against the best competing baseline",
+        "limitation": "Forgetting gate stays real; frequency enters via the input term and phase is discarded",
     },
     {
         "key": "wang2025oversmoothing",
         "study": "Recency and over-smoothing in SSMs (2025)",
         "family": "SSM theory",
-        "method": "Proves a diagonal SSM with negative real eigenvalues is low-pass",
+        "method": "Defines low-pass as a response vanishing at high frequency; proves diagonal S4 satisfies it",
         "datasets": "Synthetic probes and language benchmarks",
-        "result": "Low-pass behaviour holds however A, B and C are trained",
-        "limitation": "Time-invariant case; proposes polarisation, not frequency-targeted poles",
+        "result": "Holds however A, B and C are trained, and for complex-valued parameters",
+        "limitation": "Asymptotic decay rather than monotonicity; proposes polarisation, not band-matched poles",
     },
     {
         "key": "solozabal2025spectral",
@@ -344,6 +345,83 @@ STUDIES: list[dict[str, str]] = [
         "limitation": "Motivates rather than provides a mechanism-level explanation",
     },
 ]
+
+
+#: The studies the main text compares against directly: the Mamba forecasters
+#: that add frequency-domain machinery, and the analyses of what a diagonal
+#: state matrix does to a layer's response. The axis is where frequency
+#: information enters and what happens to the transition poles, because that
+#: is the distinction this paper turns on. The remaining studies are in the
+#: full comparison table in the appendix.
+CLOSEST: list[dict[str, str]] = [
+    {
+        "key": "gu2024mamba",
+        "study": "Mamba / S6",
+        "where": "Nowhere; a time-domain selective recurrence",
+        "poles": "Real, from the S4D-Real initialisation",
+    },
+    {
+        "key": "zhang2025decmamba",
+        "study": "DecMamba",
+        "where": "Adaptive moving-average split before the backbone",
+        "poles": "Real; both components use stock blocks",
+    },
+    {
+        "key": "ye2025karma",
+        "study": "KARMA",
+        "where": "Wavelet and time-channel split before the backbone",
+        "poles": "Real; unchanged from Mamba",
+    },
+    {
+        "key": "zhang2025fldmamba",
+        "study": "FLDmamba",
+        "where": "Fourier and Laplace views of the representation",
+        "poles": "Real; the views inform features, not poles",
+    },
+    {
+        "key": "jiang2026adamamba",
+        "study": "AdaMamba",
+        "where": "Inside the state update, as a time-frequency gate",
+        "poles": "Real gate; rotation enters through the input term",
+    },
+    {
+        "key": "wang2025oversmoothing",
+        "study": "Recency and over-smoothing",
+        "where": "Analysis only; no architecture change here",
+        "poles": "Shows the response vanishes at high frequency",
+    },
+    {
+        "key": "solozabal2025spectral",
+        "study": "Spectral bias in diagonal SSMs",
+        "where": "Initialisation spread around the unit circle",
+        "poles": "Complex, but placed once and time-invariant",
+    },
+    {
+        "key": "yu2025frequency",
+        "study": "Tuning frequency bias",
+        "where": "A global scaling of the transfer function",
+        "poles": "Rescaled, not matched to any band",
+    },
+    {
+        "key": "",
+        "study": "FAMamba (this paper)",
+        "where": "A learned split, and the poles of each branch",
+        "poles": "Complex, tied to the band centre during training",
+    },
+]
+
+
+def closest_table() -> pd.DataFrame:
+    """The compact main-text comparison of the most closely related methods."""
+    return pd.DataFrame([
+        {
+            "Study": (f"{entry['study']} [@{entry['key']}]" if entry["key"]
+                      else entry["study"]),
+            "Where frequency information enters": entry["where"],
+            "Transition poles": entry["poles"],
+        }
+        for entry in CLOSEST
+    ])
 
 
 def comparison_table() -> pd.DataFrame:
@@ -392,8 +470,11 @@ def check() -> None:
 
 def main() -> None:
     check()
-    write_table(comparison_table(), "table1_literature",
-                "Table 1. Comparison of representative studies in long-horizon "
+    write_table(closest_table(), "table1_closest",
+                "Table 1. The most closely related methods, by where frequency "
+                "information enters and what happens to the transition poles.")
+    write_table(comparison_table(), "table8_literature",
+                "Table 8. Comparison of representative studies in long-horizon "
                 "forecasting and state-space sequence modelling.")
     write_table(reference_list(), "references",
                 f"Reference list ({len(REFERENCES)} entries, cap {MAX_REFERENCES}).")

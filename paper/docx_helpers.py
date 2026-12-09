@@ -18,6 +18,8 @@ from docx.opc.constants import RELATIONSHIP_TYPE as RT
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
+from docx.table import Table
+from docx.text.paragraph import Paragraph
 
 BODY_FONT = "Times New Roman"
 MONO_FONT = "Consolas"
@@ -212,6 +214,10 @@ _INLINE = re.compile(
 #: Set by the manuscript module: bibliography key -> (number, bookmark name).
 #: Kept as a hook rather than an import so that this module stays a formatting
 #: layer with no knowledge of the reference list.
+#: What an in-text citation opens with. Used to decide whether a table cell
+#: needs the inline parser or can take the plain path.
+CITE_MARKER = "[@"
+
 CITATIONS: dict[str, tuple[int, str]] = {}
 
 #: Keys a ``[@...]`` marker asked for that the bibliography does not hold.
@@ -566,6 +572,14 @@ def csv_table(document, path: Path, caption_text: str,
             if col_index in numeric:
                 paragraph.alignment = (WD_ALIGN_PARAGRAPH.CENTER if row_index == 0
                                        else WD_ALIGN_PARAGRAPH.RIGHT)
+            # A cell naming a study carries its citation, which has to resolve
+            # to the bibliography like any other. Cells without one take the
+            # plain path so the numeric tables are untouched.
+            if CITE_MARKER in value:
+                _emit_inline(paragraph, value, size=size)
+                for run in paragraph.runs:
+                    run.font.name = BODY_FONT
+                continue
             run = paragraph.add_run(value)
             run.font.size = Pt(size)
             run.font.name = BODY_FONT
@@ -680,7 +694,11 @@ def bookmark_targets(document) -> tuple[set, set]:
             if anchor in CREATED_BOOKMARKS:
                 break
             bookmark(paragraph, anchor)
-            skip.add(id(paragraph._p))
+            # Hold the element itself, not its id(): lxml proxies are created
+            # on demand and collected when unreferenced, so an id can be
+            # reused by a later paragraph and silently skip it. Keeping the
+            # element in the set keeps its proxy alive and identity stable.
+            skip.add(paragraph._p)
             break
     return skip, set(CREATED_BOOKMARKS)
 
@@ -795,7 +813,7 @@ def linkify_crossreferences(document, skip: set, known: set) -> tuple[int, list[
     """
     made, dangling = 0, []
     for paragraph in _paragraphs_of(document):
-        if id(paragraph._p) in skip:
+        if paragraph._p in skip:
             continue
         for run in list(paragraph.runs):
             text = run.text
@@ -820,10 +838,55 @@ def linkify_crossreferences(document, skip: set, known: set) -> tuple[int, list[
 
 
 def word_count(document) -> int:
-    """Body words, counting table cells once each."""
+    """Every word in the file, counting table cells once each."""
     total = sum(len(p.text.split()) for p in document.paragraphs)
     for table in document.tables:
         for row in table.rows:
             for cell in row.cells:
                 total += sum(len(p.text.split()) for p in cell.paragraphs)
     return total
+
+
+def _body_items(document):
+    """Paragraphs and tables in the order they appear in the body."""
+    for child in document.element.body.iterchildren():
+        if child.tag.endswith("}p"):
+            yield Paragraph(child, document)
+        elif child.tag.endswith("}tbl"):
+            yield Table(child, document)
+
+
+#: A numbered bibliography entry, which opens with its bracketed index.
+_BIB_ENTRY = re.compile(r"^\[\d+\]")
+#: A caption, which opens with the word Table or Figure and its number.
+_CAPTION = re.compile(r"^(Table|Figure) \d+\.")
+
+
+def word_breakdown(document) -> dict[str, int]:
+    """Words split into the categories a length limit may or may not count.
+
+    Venues differ on whether tables, captions and the bibliography count
+    against a manuscript's word limit, and the difference here is several
+    thousand words. Reporting the parts separately lets the limit be applied
+    under either reading instead of asserting one of them silently.
+    """
+    counts = dict(body=0, captions=0, tables=0, references=0, headings=0)
+    in_references = False
+    for item in _body_items(document):
+        if isinstance(item, Table):
+            counts["tables"] += sum(len(c.text.split())
+                                    for r in item.rows for c in r.cells)
+            continue
+        text = item.text.strip()
+        words = len(text.split())
+        if item.style.name.startswith("Heading"):
+            counts["headings"] += words
+            in_references = text == "References"
+        elif in_references and _BIB_ENTRY.match(text):
+            counts["references"] += words
+        elif _CAPTION.match(text):
+            counts["captions"] += words
+        else:
+            counts["body"] += words
+    counts["total"] = sum(counts.values())
+    return counts

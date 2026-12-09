@@ -107,7 +107,7 @@ _ITRANSFORMER_TABLE10 = {
 _PROTOCOL_NOTES = {
     "itransformer": ("Published: the authors' own implementation, per-dataset "
                      "hyperparameters, full-length epochs. Ours: one shared "
-                     "configuration under the reduced budget of Section 3.8."),
+                     "configuration under the reduced budget of Section 4.3."),
     "patchtst": ("Published: a 3-layer channel-independent PatchTST with "
                  "per-dataset patch length, trained to convergence. Ours: a "
                  "reimplementation with shared hyperparameters and the budget."),

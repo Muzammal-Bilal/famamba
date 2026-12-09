@@ -18,7 +18,7 @@ Five measurements are produced:
   M5  band energy shares of the four datasets, which motivate the band grid
 
 Run with ``python -m analysis.theory``. Results land in
-``results/theory/theory.json`` and the figure in ``figures/fig2_frequency_response.png``.
+``results/theory/theory.json`` and the figure in ``figures/fig3_frequency_response.png``.
 """
 
 from __future__ import annotations
@@ -339,7 +339,7 @@ def make_figure(payload: dict) -> Path:
         for side in ("top", "right"):
             ax.spines[side].set_visible(False)
     fig.tight_layout()
-    path = FIG_DIR / "fig2_frequency_response.png"
+    path = FIG_DIR / "fig3_frequency_response.png"
     fig.savefig(path, dpi=400)
     fig.savefig(path.with_suffix(".pdf"))
     plt.close(fig)

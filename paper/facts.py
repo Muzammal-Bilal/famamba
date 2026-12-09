@@ -287,6 +287,19 @@ def results_facts(agg: pd.DataFrame) -> dict:
         facts["rank_ordinal_ours"] = ["", "first", "second", "third", "fourth",
                                       "fifth", "sixth"][position]
 
+    # The same comparisons under the other aggregation. Two defensible rules
+    # exist -- the mean of the per-cell relative differences, and the relative
+    # difference between the two pooled means -- and they do not agree. The
+    # paper uses the first and prints the second beside it rather than letting
+    # a reader recompute one from the table and find the other.
+    for key, model in [("best", best), ("mamba", "vanilla_mamba")]:
+        if model and model in table.columns:
+            pooled = ((table[model].mean() - table["famamba"].mean())
+                      / table[model].mean())
+            facts[f"pooled_gain_vs_{key}"] = _signed(pooled)
+        else:
+            facts[f"pooled_gain_vs_{key}"] = PENDING
+
     # The single headline cell, quoted in the abstract.
     for key in ["etth1", "weather"]:
         if (key, 96) in table.index:
@@ -296,14 +309,110 @@ def results_facts(agg: pd.DataFrame) -> dict:
     return facts
 
 
+def seed_facts(frame: pd.DataFrame) -> dict:
+    """Which models were repeated, and how often.
+
+    Read back per model rather than asserted, because three of the six rest
+    on a single run and a table caption that implies otherwise would be
+    claiming a spread that was never measured.
+    """
+    if frame.empty:
+        return {k: PENDING for k in
+                ["repeated_models", "single_seed_models", "n_seeds_repeated",
+                 "seed_list"]}
+    main = main_runs(frame)
+    counts = main.groupby("model")["seed"].nunique()
+    repeated = [MODEL_LABELS.get(m, m) for m in MODEL_ORDER
+                if counts.get(m, 0) > 1]
+    single = [MODEL_LABELS.get(m, m) for m in MODEL_ORDER
+              if counts.get(m, 0) == 1]
+    repeated_counts = sorted({int(v) for v in counts if v > 1})
+    seeds = sorted({int(s) for s in main["seed"].dropna().unique()})
+    return {
+        "repeated_models": _english_list(repeated),
+        "single_seed_models": _english_list(single),
+        "n_repeated_models": _words(len(repeated)),
+        "n_single_seed_models": _words(len(single)),
+        "n_seeds_repeated": (_words(repeated_counts[0])
+                             if len(repeated_counts) == 1 else "varied"),
+        "seed_list": _join(seeds),
+    }
+
+
+def ablation_offset_facts(frame: pd.DataFrame) -> dict:
+    """Why the complete-model ablation and the main table disagree on one cell.
+
+    The ablation grid is a separate sweep at a smaller per-epoch budget, so
+    its rows are comparable with each other and not with the benchmark table.
+    Both sides of the difference are read out of the two run records rather
+    than attributed to seed averaging, which accounts for only part of it.
+    """
+    blank = {k: PENDING for k in
+             ["abl_cell_mse", "abl_cell_main_mse", "abl_cell_same_seed_mse",
+              "abl_seed_values", "abl_batches", "main_batches", "abl_epochs",
+              "main_epochs", "abl_patience", "main_patience", "abl_seed"]}
+    if frame.empty:
+        return blank
+    full = frame[frame["ablation_tag"] == "full"]
+    cell = main_runs(frame)
+    cell = cell[(cell["dataset"] == "etth1") & (cell["model"] == "famamba")
+                & (cell["pred_len"] == 96)]
+    if full.empty or cell.empty:
+        return blank
+    row = full.iloc[0]
+    same_seed = cell[cell["seed"] == row["seed"]]
+    config = json.loads((RUNS_DIR / f"{row['name']}.json").read_text())["config"]
+    main_config = json.loads(
+        (RUNS_DIR / f"{cell.iloc[0]['name']}.json").read_text())["config"]
+    return {
+        "abl_cell_mse": _num(row["mse"], 4),
+        "abl_cell_main_mse": _num(cell["mse"].mean(), 4),
+        "abl_cell_same_seed_mse": (_num(same_seed["mse"].iloc[0], 4)
+                                   if not same_seed.empty else PENDING),
+        "abl_seed_values": _join([_num(v, 4) for v in sorted(cell["mse"])]),
+        "abl_seed": str(int(row["seed"])),
+        "abl_batches": str(int(row["max_batches"])),
+        "main_batches": str(int(cell["max_batches"].iloc[0])),
+        "abl_epochs": str(config["train"]["epochs"]),
+        "main_epochs": str(main_config["train"]["epochs"]),
+        "abl_patience": str(config["train"]["patience"]),
+        "main_patience": str(main_config["train"]["patience"]),
+    }
+
+
+#: Evaluation bands in the order they are reported, lowest frequency first.
+_BAND_NAMES = ["trend", "low", "mid", "high"]
+
+
+def _band_ranking(agg: pd.DataFrame) -> dict:
+    """Which bands our retention is nearest the signal's own energy in.
+
+    Written out rather than asserted because the answer is two bands of four,
+    and a sentence claiming all four would have to be re-checked by hand every
+    time a run is added.
+    """
+    columns = [f"hfrr_{b}" for b in _BAND_NAMES if f"hfrr_{b}" in agg.columns]
+    if not columns or "famamba" not in set(agg["model"]):
+        return {"bands_ours_closest": PENDING, "bands_ours_second": PENDING}
+    distance = (agg.groupby("model")[columns].mean() - 1.0).abs()
+    best, second = [], []
+    for band, column in zip(_BAND_NAMES, columns):
+        rank = int(distance[column].rank()["famamba"])
+        (best if rank == 1 else second).append(band)
+    return {"bands_ours_closest": _join(best) or "no band",
+            "bands_ours_second": _join(second) or "no band"}
+
+
 def spectral_facts(agg: pd.DataFrame) -> dict:
     """Per-band diagnostics: the mechanism claim, measured on trained models."""
     if agg.empty or "pbse_high" not in agg.columns:
         return {k: PENDING for k in
                 ["pbse_high_ours", "pbse_high_mamba", "hfrr_high_ours",
-                 "hfrr_high_mamba", "pbse_high_reduction"]}
+                 "hfrr_high_mamba", "pbse_high_reduction",
+                 "bands_ours_closest", "bands_ours_second"]}
     grouped = agg.groupby("model")[["pbse_high", "pbse_mid", "hfrr_high"]].mean()
     out: dict[str, str] = {}
+    out.update(_band_ranking(agg))
     for key, model in [("ours", "famamba"), ("mamba", "vanilla_mamba")]:
         if model in grouped.index:
             out[f"pbse_high_{key}"] = _num(grouped.loc[model, "pbse_high"])
@@ -354,10 +463,14 @@ def significance_facts(agg: pd.DataFrame) -> dict:
         out["significantly_better_names"] = _join(list(better["baseline"]))
         out["significantly_worse_names"] = _join(list(worse["baseline"]))
         out["wilcoxon_summary"] = "; ".join(
+            f"{row.baseline} (p = "
+            f"{row.p_value:.2e})" if row.p_value < 1e-3 else
             f"{row.baseline} (p = {row.p_value:.3f})"
             for row in wilcoxon.itertuples()
         )
-        out["smallest_p"] = f"{wilcoxon['p_value'].min():.4f}"
+        # Scientific below the point where four decimals would print a value
+        # the exact test cannot return as "0.0000".
+        out["smallest_p"] = f"{wilcoxon['p_value'].min():.2e}"
         out["largest_p"] = f"{wilcoxon['p_value'].max():.4f}"
     if "error" in friedman:
         out["friedman_p"] = out["critical_difference"] = PENDING
@@ -367,6 +480,103 @@ def significance_facts(agg: pd.DataFrame) -> dict:
         out["critical_difference"] = f"{friedman['critical_difference']:.2f}"
         out["n_cells_tested"] = str(friedman["n_cells"])
     return out
+
+
+def band_facts(frame: pd.DataFrame) -> dict:
+    """What the evaluation bands mean in units a reader can check.
+
+    The band edges are fractions of the Nyquist frequency, which is the only
+    form that carries the same meaning across four sampling rates, but it is
+    also the form in which "the high band" is easiest to mistake for "the
+    seasonal cycles". Converting the edges to cycles per sample, to periods
+    in samples, and to the band each dataset's daily cycle actually falls in
+    removes the ambiguity, and does it from the recorded configuration.
+    """
+    blank = {k: PENDING for k in
+             ["high_band_cycles", "high_band_periods", "trend_band_cycles",
+              "trend_band_periods", "daily_band_etth1", "n_eval_bands",
+              "n_learned_bands"]}
+    if frame.empty:
+        return blank
+    # Read from one of our own runs: the band count lives under model.n_bands
+    # and a baseline record has no such key.
+    main = main_runs(frame)
+    names = sorted(main[main["model"] == "famamba"]["name"])
+    if not names:
+        return blank
+    config = json.loads((RUNS_DIR / f"{names[0]}.json").read_text())["config"]
+    edges = config.get("eval", {}).get("pbse_bands")
+    labels = config.get("eval", {}).get("pbse_band_names")
+    if not edges or not labels:
+        return blank
+    nyquist = 0.5
+    spans = {name: (low * nyquist, high * nyquist)
+             for name, (low, high) in zip(labels, edges)}
+
+    def periods(name: str) -> str:
+        """The band as a range of periods, read as a phrase.
+
+        A band touching zero has no longest period, so it is reported as an
+        open range rather than as a number against the word "infinity".
+        """
+        low, high = spans[name]
+        shortest = f"{1 / high:.1f}"
+        if low <= 0:
+            return f"{shortest} samples and longer"
+        return f"{shortest} to {1 / low:.1f} samples"
+
+    def cycles(name: str) -> str:
+        low, high = spans[name]
+        return f"{low:.2f} to {high:.2f}"
+
+    # Which band the daily cycle lands in, for the dataset whose attenuation
+    # the theory section quotes.
+    daily = 1.0 / 24.0
+    home = next((name for name, (low, high) in spans.items()
+                 if low <= daily < high), PENDING)
+    n_learned = config.get("model", {}).get("n_bands")
+    return {
+        "high_band_cycles": cycles("high"),
+        "high_band_periods": periods("high"),
+        "trend_band_cycles": cycles("trend"),
+        "trend_band_periods": periods("trend"),
+        "daily_band_etth1": home,
+        "n_eval_bands": _words(len(spans)),
+        "n_learned_bands": _words(int(n_learned)) if n_learned else PENDING,
+    }
+
+
+def correction_facts() -> dict:
+    """Which paired comparisons would survive a correction, and which not.
+
+    analysis/stats.py applies no multiple-comparison correction, so the paper
+    may not imply that one was made. Reporting the Bonferroni threshold and
+    naming the comparison that falls the wrong side of it states the position
+    exactly rather than leaving the reader to divide 0.05 by five.
+    """
+    path = ROOT / "results" / "stats" / "significance.json"
+    if not path.exists():
+        return {k: PENDING for k in
+                ["bonferroni_alpha", "n_comparisons", "fails_correction",
+                 "smallest_attainable_p"]}
+    rows = json.loads(path.read_text()).get("wilcoxon", [])
+    if not rows:
+        return {k: PENDING for k in
+                ["bonferroni_alpha", "n_comparisons", "fails_correction",
+                 "smallest_attainable_p"]}
+    alpha = 0.05 / len(rows)
+    borderline = [r["baseline"] for r in rows if alpha <= r["p_value"] < 0.05]
+    cells = rows[0]["cells"]
+    return {
+        "bonferroni_alpha": f"{alpha:.3f}",
+        "n_comparisons": _words(len(rows)),
+        "fails_correction": _join(borderline) if borderline else "none",
+        "n_fails_correction": _words(len(borderline)),
+        # The exact signed-rank test over n pairs cannot return anything below
+        # 2/2^n, so two of the p-values are the floor of the test rather than
+        # a measurement of how small the probability is.
+        "smallest_attainable_p": f"{2 / 2 ** cells:.2e}",
+    }
 
 
 def ablation_facts(frame: pd.DataFrame) -> dict:
@@ -472,6 +682,22 @@ def efficiency_facts() -> dict:
     if "famamba" in costs and "patchtst" in costs:
         ratio = costs["patchtst"]["parameters"] / costs["famamba"]["parameters"]
         out["params_ratio"] = f"{ratio:.1f}x"
+    # Where the model actually sits in the size ordering. The claim this
+    # replaces -- smallest of the deep models -- is contradicted by the same
+    # table, which puts the real-pole control below it.
+    if costs:
+        ordered = sorted(costs.items(), key=lambda kv: kv[1]["parameters"])
+        position = [m for m, _ in ordered].index("famamba") + 1
+        out["params_rank_ours"] = ["", "smallest", "second smallest",
+                                   "third smallest", "third largest",
+                                   "second largest", "largest"][position]
+        out["params_smallest_model"] = MODEL_LABELS.get(ordered[0][0],
+                                                        ordered[0][0])
+        out["params_smallest"] = f"{ordered[0][1]['parameters']:,}"
+    if "famamba" in costs and "vanilla_mamba" in costs:
+        excess = (costs["famamba"]["parameters"]
+                  / costs["vanilla_mamba"]["parameters"] - 1.0)
+        out["params_over_mamba"] = f"{100 * excess:.0f}%"
     if "famamba" in costs and "vanilla_mamba" in costs:
         # Stated against the real-pole control because that is the comparison
         # the architecture is responsible for: same harness, one recurrence
@@ -506,6 +732,10 @@ def collect() -> Facts:
     facts.update(results_facts(agg))
     facts.update(spectral_facts(agg))
     facts.update(significance_facts(agg))
+    facts.update(seed_facts(frame))
+    facts.update(band_facts(frame))
+    facts.update(correction_facts())
+    facts.update(ablation_offset_facts(frame))
     facts.update(ablation_facts(frame))
     facts.update(published_gap_facts(agg))
     facts.update(reproduction_facts())
