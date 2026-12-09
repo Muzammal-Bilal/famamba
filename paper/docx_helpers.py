@@ -14,12 +14,18 @@ from pathlib import Path
 
 from docx.enum.table import WD_ALIGN_VERTICAL, WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_TAB_ALIGNMENT
+from docx.opc.constants import RELATIONSHIP_TYPE as RT
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
 
 BODY_FONT = "Times New Roman"
 MONO_FONT = "Consolas"
+
+#: Link colour. Dark enough to read as body text in print, distinct enough on
+#: screen to show that the reference is live. Underlining is left off: at a
+#: citation density of one every other sentence it stripes the page.
+LINK_COLOUR = RGBColor(0x1F, 0x4E, 0x79)
 
 
 class Numbering:
@@ -46,6 +52,88 @@ class Numbering:
 
     def total(self, kind: str) -> int:
         return self._counters.get(kind, 0)
+
+
+class _BookmarkIds:
+    """Word identifies bookmarks by integer as well as by name."""
+
+    def __init__(self) -> None:
+        self._next = 0
+
+    def take(self) -> int:
+        self._next += 1
+        return self._next
+
+
+_BOOKMARK_IDS = _BookmarkIds()
+
+#: Every anchor the document defines. Collected as the bookmarks are written,
+#: because equations and the algorithm are marked where they are built while
+#: headings and captions are marked in a later pass, and the link pass has to
+#: know about both before it can tell a live reference from a dead one.
+CREATED_BOOKMARKS: set[str] = set()
+
+
+def bookmark(paragraph, name: str):
+    """Make a paragraph the target of internal links.
+
+    The start marker goes before the paragraph's content and the end marker
+    after it, so Word scrolls the whole line into view rather than landing on
+    a zero-width point in the middle of it.
+    """
+    identifier = _BOOKMARK_IDS.take()
+    start = OxmlElement("w:bookmarkStart")
+    start.set(qn("w:id"), str(identifier))
+    start.set(qn("w:name"), name)
+    end = OxmlElement("w:bookmarkEnd")
+    end.set(qn("w:id"), str(identifier))
+    # After the properties element if there is one: w:pPr has to stay first.
+    position = 1 if paragraph._p.find(qn("w:pPr")) is not None else 0
+    paragraph._p.insert(position, start)
+    paragraph._p.append(end)
+    CREATED_BOOKMARKS.add(name)
+    return paragraph
+
+
+def _style_link_run(run) -> None:
+    run.font.color.rgb = LINK_COLOUR
+
+
+def internal_link(paragraph, text: str, anchor: str, size: float | None = None,
+                  italic: bool = False, bold: bool = False, mono: bool = False):
+    """Append text that jumps to a bookmark in the same document."""
+    link = OxmlElement("w:hyperlink")
+    link.set(qn("w:anchor"), anchor)
+    run = paragraph.add_run(text)
+    run.italic = italic
+    run.bold = bold
+    if size:
+        run.font.size = Pt(size)
+    if mono:
+        run.font.name = MONO_FONT
+    _style_link_run(run)
+    run._r.getparent().remove(run._r)
+    link.append(run._r)
+    paragraph._p.append(link)
+    return link
+
+
+def external_link(paragraph, text: str, url: str, size: float | None = None,
+                  bold: bool = False):
+    """Append text that opens a URL outside the document."""
+    part = paragraph.part
+    relationship = part.relate_to(url, RT.HYPERLINK, is_external=True)
+    link = OxmlElement("w:hyperlink")
+    link.set(qn("r:id"), relationship)
+    run = paragraph.add_run(text)
+    run.bold = bold
+    if size:
+        run.font.size = Pt(size)
+    _style_link_run(run)
+    run._r.getparent().remove(run._r)
+    link.append(run._r)
+    paragraph._p.append(link)
+    return link
 
 
 def setup_styles(document) -> None:
@@ -105,8 +193,13 @@ def title_block(document, title: str, authors: str, affiliation: str) -> None:
 #: subscript to be a single character with no word character after it
 #: excludes every identifier in the paper, and refusing a neighbouring ``.``
 #: or ``/`` keeps paths such as ``analysis/make_tables.py`` intact.
+#: The first arm is an in-text citation: ``[@key]``, or ``[@key1;key2]`` for
+#: several at once, rendered as the bracketed numbers of those bibliography
+#: entries with each number linked to the entry it names.
 _INLINE = re.compile(
-    r"\*\*(?P<bold>.+?)\*\*"
+    r"\[@(?P<cite>[A-Za-z0-9;_]+)\]"
+    r"|(?P<url>https?://[^\s\]*]+)"
+    r"|\*\*(?P<bold>.+?)\*\*"
     r"|\*(?P<italic>.+?)\*"
     # The stem admits combining marks so that λ̄_n, where the macron is its
     # own non-word codepoint, is still seen as a symbol carrying a subscript.
@@ -116,9 +209,22 @@ _INLINE = re.compile(
     re.DOTALL,
 )
 
+#: Set by the manuscript module: bibliography key -> (number, bookmark name).
+#: Kept as a hook rather than an import so that this module stays a formatting
+#: layer with no knowledge of the reference list.
+CITATIONS: dict[str, tuple[int, str]] = {}
+
+#: Keys a ``[@...]`` marker asked for that the bibliography does not hold.
+UNRESOLVED_CITATIONS: list[str] = []
+
+#: Keys actually rendered into the document, which is what decides whether a
+#: bibliography entry is cited. Recorded here rather than read back off the
+#: prose so that a citation inside a branch that did not run does not count.
+USED_CITATIONS: set[str] = set()
+
 
 def _inline_runs(text: str):
-    """Split body text into ``(chunk, bold, italic, script)`` spans.
+    """Split body text into ``(chunk, bold, italic, script, cite)`` spans.
 
     Splitting on ``**`` alone, as this used to, left single asterisks
     untouched, so the paper printed *initialisation* with its asterisks
@@ -127,39 +233,90 @@ def _inline_runs(text: str):
     position = 0
     for match in _INLINE.finditer(text):
         if match.start() > position:
-            yield text[position:match.start()], False, False, None
+            yield text[position:match.start()], False, False, None, None
         group = match.groupdict()
-        if group["bold"] is not None:
-            yield group["bold"], True, False, None
+        if group["cite"] is not None:
+            yield None, False, False, None, group["cite"].split(";")
+        elif group["url"] is not None:
+            # A sentence-ending stop belongs to the sentence, not the address.
+            address = group["url"].rstrip(".,;")
+            yield address, False, False, "url", None
+            if len(address) < len(group["url"]):
+                yield group["url"][len(address):], False, False, None, None
+        elif group["bold"] is not None:
+            yield group["bold"], True, False, None, None
         elif group["italic"] is not None:
-            yield group["italic"], False, True, None
+            yield group["italic"], False, True, None, None
         else:
-            yield group["stem"], False, False, None
+            yield group["stem"], False, False, None, None
             if group["sub"] is not None:
-                yield group["sub"], False, False, "sub"
+                yield group["sub"], False, False, "sub", None
             else:
-                yield group["supgroup"] or group["sup"], False, False, "sup"
+                yield group["supgroup"] or group["sup"], False, False, "sup", None
         position = match.end()
     if position < len(text):
-        yield text[position:], False, False, None
+        yield text[position:], False, False, None, None
 
 
-def para(document, text: str, justify: bool = True, size: float | None = None,
-         italic: bool = False, space_after: float | None = None):
-    """A body paragraph. ``**bold**`` and ``*italic*`` spans are honoured."""
-    paragraph = document.add_paragraph()
-    if justify:
-        paragraph.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-    for chunk, is_bold, is_italic, script in _inline_runs(text):
+def _add_citation(paragraph, keys: list[str], size: float | None = None) -> None:
+    """Write ``[7, 12]`` with each number linked to its bibliography entry.
+
+    Numbers are sorted so that a multiple citation reads in list order, and
+    each is its own hyperlink: a single link spanning the brackets would
+    resolve to whichever entry came first.
+    """
+    resolved = []
+    for key in keys:
+        if key not in CITATIONS:
+            UNRESOLVED_CITATIONS.append(key)
+            continue
+        USED_CITATIONS.add(key)
+        resolved.append(CITATIONS[key])
+    if not resolved:
+        return
+    plain = paragraph.add_run("[")
+    if size:
+        plain.font.size = Pt(size)
+    for position, (number, anchor) in enumerate(sorted(resolved)):
+        if position:
+            separator = paragraph.add_run(", ")
+            if size:
+                separator.font.size = Pt(size)
+        internal_link(paragraph, str(number), anchor, size=size)
+    closing = paragraph.add_run("]")
+    if size:
+        closing.font.size = Pt(size)
+
+
+def _emit_inline(paragraph, text: str, size: float | None = None,
+                 italic: bool = False, mono: bool = False) -> None:
+    for chunk, is_bold, is_italic, script, cite in _inline_runs(text):
+        if cite is not None:
+            _add_citation(paragraph, cite, size=size)
+            continue
         if not chunk:
+            continue
+        if script == "url":
+            external_link(paragraph, chunk, chunk, size=size)
             continue
         run = paragraph.add_run(chunk)
         run.bold = is_bold
         run.italic = italic or is_italic
         run.font.subscript = script == "sub"
         run.font.superscript = script == "sup"
+        if mono:
+            run.font.name = MONO_FONT
         if size:
             run.font.size = Pt(size)
+
+
+def para(document, text: str, justify: bool = True, size: float | None = None,
+         italic: bool = False, space_after: float | None = None):
+    """A body paragraph. ``**bold**``, ``*italic*`` and ``[@key]`` are honoured."""
+    paragraph = document.add_paragraph()
+    if justify:
+        paragraph.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+    _emit_inline(paragraph, text, size=size, italic=italic)
     if space_after is not None:
         paragraph.paragraph_format.space_after = Pt(space_after)
     return paragraph
@@ -168,14 +325,7 @@ def para(document, text: str, justify: bool = True, size: float | None = None,
 def bullet(document, text: str):
     paragraph = document.add_paragraph(style="List Bullet")
     paragraph.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-    for chunk, is_bold, is_italic, script in _inline_runs(text):
-        if not chunk:
-            continue
-        run = paragraph.add_run(chunk)
-        run.bold = is_bold
-        run.italic = is_italic
-        run.font.subscript = script == "sub"
-        run.font.superscript = script == "sup"
+    _emit_inline(paragraph, text)
     return paragraph
 
 
@@ -261,15 +411,14 @@ def equation(document, body: str, number: int):
         elif script == "sup":
             run.font.superscript = True
     paragraph.add_run(f"\t({number})").italic = True
+    bookmark(paragraph, f"eq_{number}")
     return paragraph
 
 
 def caption(document, text: str, above: bool = False):
     paragraph = document.add_paragraph()
     paragraph.alignment = WD_ALIGN_PARAGRAPH.LEFT
-    run = paragraph.add_run(text)
-    run.font.size = Pt(9)
-    run.italic = True
+    _emit_inline(paragraph, text, size=9, italic=True)
     paragraph.paragraph_format.space_before = Pt(2 if not above else 8)
     paragraph.paragraph_format.space_after = Pt(8 if not above else 2)
     return paragraph
@@ -472,6 +621,9 @@ def algorithm_block(document, title: str, lines: list[str]):
     run = heading.add_run(title)
     run.bold = True
     run.font.size = Pt(9)
+    number = re.match(r"Algorithm\s+(\d+)", title)
+    if number:
+        bookmark(heading, f"alg_{number.group(1)}")
 
     for line in lines:
         paragraph = cell.add_paragraph()
@@ -485,6 +637,186 @@ def algorithm_block(document, title: str, lines: list[str]):
         run.font.name = MONO_FONT
         run.font.size = Pt(8.5)
     return table
+
+
+#: Paragraphs that other parts of the paper point at: numbered headings,
+#: figure and table captions, and the two propositions.
+#:
+#: The full stop after a figure or table number is what separates a caption
+#: from a sentence that happens to open with the same words. Without it,
+#: "Table 3 reports mean squared error..." claims the anchor before the real
+#: caption reaches it, and every link to Table 3 lands on the prose.
+_TARGETS = [
+    ("sec", re.compile(r"^(\d+(?:\.\d+)?)[.\s]"), True),
+    ("fig", re.compile(r"^Figure\s+(\d+)\."), False),
+    ("tab", re.compile(r"^Table\s+(\d+)\."), False),
+    ("prop", re.compile(r"^Proposition\s+(\d+)[\s(]"), False),
+]
+
+
+def bookmark_targets(document) -> tuple[set, set]:
+    """Bookmark everything the text refers to by number.
+
+    Run over the finished document rather than at each call site: captions and
+    headings are written as plain strings in a dozen places, and the number in
+    them is already the one the cross-references use.
+
+    Returns the paragraphs to leave alone when linking, so that a caption does
+    not link to itself, and every anchor the document now defines.
+    """
+    skip = set()
+    for paragraph in _paragraphs_of(document):
+        text = paragraph.text.strip()
+        if not text:
+            continue
+        heading = paragraph.style.name.startswith("Heading")
+        for prefix, pattern, needs_heading in _TARGETS:
+            if needs_heading != heading:
+                continue
+            match = pattern.match(text)
+            if not match:
+                continue
+            anchor = f"{prefix}_{match.group(1).replace('.', '_')}"
+            if anchor in CREATED_BOOKMARKS:
+                break
+            bookmark(paragraph, anchor)
+            skip.add(id(paragraph._p))
+            break
+    return skip, set(CREATED_BOOKMARKS)
+
+
+#: Cross-references that should become links. Arms that name two targets come
+#: first, so "Equations (11)-(15)" links both numbers instead of matching the
+#: single-equation arm and leaving the second bracket dead.
+#:
+#: "their Table 10" is the convention this manuscript uses for a float in a
+#: cited paper. Those are deliberately not linked: the target is not in this
+#: document, and numbering them against ours would point the reader at the
+#: wrong table.
+_XREF = re.compile(
+    r"(?P<eqrange>[Ee]quations\s+\((?P<eqr1>\d+)\)[-\u2013]\((?P<eqr2>\d+)\))"
+    r"|(?P<proppair>Propositions\s+(?P<pp1>\d+)\s+and\s+(?P<pp2>\d+))"
+    r"|(?<!their )(?P<figure>Figures?\s+(?P<fig>\d+))"
+    r"|(?<!their )(?P<table>Tables?\s+(?P<tab>\d+))"
+    r"|(?P<section>Sections?\s+(?P<sec>\d+(?:\.\d+)?))"
+    r"|(?P<equation>(?:[Ee]quations?|Eq\.)\s+\((?P<eq>\d+)\))"
+    r"|(?P<algorithm>Algorithm\s+(?P<alg>\d+))"
+    r"|(?P<proposition>Propositions?\s+(?P<prop>\d+))"
+)
+
+
+def _xref_pieces(match: re.Match) -> list[tuple[str, str | None]]:
+    """Split one cross-reference into ``(text, anchor)`` pieces.
+
+    Most references are a single link. A range such as "Equations (11)-(15)"
+    is three pieces, because the separator between the two numbers is not
+    part of either target.
+    """
+    group = match.groupdict()
+    whole = match.group(0)
+    if group["eqrange"]:
+        first, second = group["eqr1"], group["eqr2"]
+        head, _, tail = whole.partition(f"({first})")
+        return [(head + f"({first})", f"eq_{first}"),
+                (tail[: tail.index(f"({second})")], None),
+                (f"({second})", f"eq_{second}")]
+    if group["proppair"]:
+        first, second = group["pp1"], group["pp2"]
+        head, _, tail = whole.partition(first)
+        return [(head + first, f"prop_{first}"),
+                (tail[: tail.index(second)], None),
+                (second, f"prop_{second}")]
+    if group["section"]:
+        return [(whole, "sec_" + group["sec"].replace(".", "_"))]
+    for arm, prefix in [("figure", "fig"), ("table", "tab"),
+                        ("equation", "eq"), ("algorithm", "alg"),
+                        ("proposition", "prop")]:
+        if group[arm]:
+            return [(whole, f"{prefix}_{group[prefix]}")]
+    return [(whole, None)]
+
+
+def _split_run_into_links(run, pieces: list[tuple[str, str | None, bool]]) -> None:
+    """Replace one run with a sequence of plain runs and hyperlinks.
+
+    The run's own formatting is copied onto every piece, so a linked table
+    number inside a nine-point italic caption stays nine-point italic.
+    """
+    import copy
+
+    source = run._r
+    parent = source.getparent()
+    index = list(parent).index(source)
+    properties = source.find(qn("w:rPr"))
+
+    for text, anchor, _ in pieces:
+        if not text:
+            continue
+        element = OxmlElement("w:r")
+        element.append(copy.deepcopy(properties) if properties is not None
+                       else OxmlElement("w:rPr"))
+        text_element = OxmlElement("w:t")
+        text_element.set(qn("xml:space"), "preserve")
+        text_element.text = text
+        element.append(text_element)
+        if anchor is None:
+            parent.insert(index, element)
+        else:
+            colour = OxmlElement("w:color")
+            colour.set(qn("w:val"), "1F4E79")
+            element.find(qn("w:rPr")).append(colour)
+            link = OxmlElement("w:hyperlink")
+            link.set(qn("w:anchor"), anchor)
+            link.append(element)
+            parent.insert(index, link)
+        index += 1
+    parent.remove(source)
+
+
+def _paragraphs_of(document):
+    """Every paragraph in the body, including those inside table cells."""
+    yield from document.paragraphs
+    for table in document.tables:
+        for row in table.rows:
+            for cell in row.cells:
+                yield from cell.paragraphs
+
+
+def linkify_crossreferences(document, skip: set, known: set) -> tuple[int, list[str]]:
+    """Turn every "Figure 4" or "Section 3.2" in the text into a live link.
+
+    Done as a pass over the finished document rather than at the point each
+    sentence is written: the references are produced by f-strings scattered
+    through the prose, and threading a link object through all of them would
+    put formatting back into the text.
+
+    Returns the number of links made and the references whose target does not
+    exist, which is the check that the numbering is sound.
+    """
+    made, dangling = 0, []
+    for paragraph in _paragraphs_of(document):
+        if id(paragraph._p) in skip:
+            continue
+        for run in list(paragraph.runs):
+            text = run.text
+            if not text or not _XREF.search(text):
+                continue
+            pieces: list[tuple[str, str | None, bool]] = []
+            position = 0
+            for match in _XREF.finditer(text):
+                if match.start() > position:
+                    pieces.append((text[position:match.start()], None, False))
+                for piece_text, anchor in _xref_pieces(match):
+                    if anchor is not None and anchor not in known:
+                        dangling.append(f"{anchor} ({piece_text!r})")
+                        anchor = None
+                    pieces.append((piece_text, anchor, anchor is not None))
+                    made += anchor is not None
+                position = match.end()
+            if position < len(text):
+                pieces.append((text[position:], None, False))
+            _split_run_into_links(run, pieces)
+    return made, dangling
 
 
 def word_count(document) -> int:

@@ -13,19 +13,24 @@ Any claim whose supporting run has not finished renders as a visible
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pandas as pd
 from docx import Document
-from docx.shared import Inches
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.shared import Inches, Pt
 
 from analysis.dataset_facts import DATASET_FACTS
 from analysis.literature import REFERENCES
 
+from . import docx_helpers
 from . import facts as facts_module
-from .docx_helpers import (Numbering, algorithm_block, bullet, caption,
-                           code_block, csv_table, equation, figure, para,
-                           proposition, setup_styles, title_block, word_count)
+from .docx_helpers import (Numbering, algorithm_block, bookmark,
+                           bookmark_targets, bullet, caption, code_block,
+                           csv_table, equation, external_link, figure,
+                           linkify_crossreferences, para, proposition,
+                           setup_styles, title_block, word_count)
 
 ROOT = Path(__file__).resolve().parents[1]
 TABLES = ROOT / "tables"
@@ -40,6 +45,21 @@ AFFILIATION = "Department of Computer Science, Institution, City, Country"
 REPO_URL = "https://github.com/Muzammal-Bilal/famamba"
 
 N = Numbering()
+
+
+def _register_citations() -> None:
+    """Number the bibliography and give every entry a link target.
+
+    The numbering is the order the reference list prints in, which is
+    alphabetical by entry. Citations in the text therefore do not run 1, 2,
+    3 down the page; they index a list the reader can also scan by author,
+    which is the convention this reference list was written for.
+    """
+    ordered = sorted(REFERENCES.items(), key=lambda kv: kv[1])
+    docx_helpers.CITATIONS.clear()
+    docx_helpers.CITATIONS.update(
+        {key: (index, f"ref_{index}")
+         for index, (key, _) in enumerate(ordered, start=1)})
 
 
 def eq(key: str) -> str:
@@ -126,25 +146,28 @@ def introduction(document, f: dict) -> None:
          "while daily and weekly cycles carry most of the information a "
          "practitioner acts on.")
     para(document,
-         "Transformer forecasters dominated the field for several years, but "
-         "their cost grows quadratically with the number of tokens, which is "
-         "awkward precisely when the horizon is long. Selective state-space "
-         "models, of which Mamba is the best known, offer linear cost and a "
+         "Transformer forecasters dominated the field for several years "
+         "[@zhou2021informer;wu2021autoformer], but their cost grows "
+         "quadratically with the number of tokens, which is awkward precisely "
+         "when the horizon is long. Selective state-space models, of which "
+         "Mamba [@gu2024mamba] is the best known, offer linear cost and a "
          "recurrence whose state is updated with input-dependent gates. Many "
-         "recent systems adapt them to forecasting, and several combine them "
-         "with a seasonal-trend decomposition borrowed from the transformer "
-         "literature.")
+         "recent systems adapt them to forecasting "
+         "[@ahamed2024timemachine;wang2025smamba;liang2024bimamba], and "
+         "several combine them with a seasonal-trend decomposition borrowed "
+         "from the transformer literature [@wu2025decmamba;ye2025karma].")
     para(document,
          "Those systems share an assumption that this paper questions. They "
          "treat the state-space layer as a general-purpose sequence model and "
          "place the frequency-domain machinery in front of it: a learned "
-         "decomposition kernel, a wavelet split, a Fourier filter. The layer "
+         "decomposition kernel [@wu2025decmamba], a wavelet split "
+         "[@ye2025karma], a Fourier filter [@zhang2025fldmamba]. The layer "
          "itself is left as published. But it is not frequency-neutral. Its "
-         "state matrix is diagonal and real, so its convolution kernel is a "
-         "sum of decaying exponentials and its frequency response peaks at "
-         "zero and falls monotonically to the Nyquist frequency. It is a "
-         "low-pass filter, and the parameter that sets how long it remembers "
-         "also sets where it stops responding.")
+         "state matrix is diagonal and real [@gu2024mamba], so its "
+         "convolution kernel is a sum of decaying exponentials and its "
+         "frequency response peaks at zero and falls monotonically to the "
+         "Nyquist frequency. It is a low-pass filter, and the parameter that "
+         "sets how long it remembers also sets where it stops responding.")
     para(document,
          f"The consequence is quantitative. Section 3.2 shows "
          f"that the product of effective memory and cutoff frequency is "
@@ -152,8 +175,7 @@ def introduction(document, f: dict) -> None:
          f"across a hundredfold sweep of the decay rate: memory and bandwidth "
          f"are not two properties but one. A layer configured to use all of a "
          f"96-step lookback attenuates the ETTh1 daily cycle by "
-         f"{f['etth1_daily_db']} dB and the Weather daily cycle by "
-         f"{f['weather_daily_db']} dB. Decomposing the input before such a layer "
+         f"{f['etth1_daily_db']} dB. Decomposing the input before such a layer "
          f"does not remove the attenuation; it only changes what is attenuated.")
     para(document,
          "This paper changes the layer instead. The starting point is standard "
@@ -194,8 +216,8 @@ def introduction(document, f: dict) -> None:
            "where in the spectrum a forecaster's error actually lies.")
     para(document,
          "All code, configurations and result files are public, and every "
-         "figure and table in this paper is generated by a script in that "
-         "repository from the committed run records.")
+         "figure and table in this paper is generated from the committed run "
+         "records by a script released alongside them.")
 
 
 # --------------------------------------------------------------------------
@@ -205,65 +227,72 @@ def related_work(document, f: dict) -> None:
     document.add_heading("2.1 Decomposition and frequency-domain forecasting", level=2)
     para(document,
          "Explicit decomposition entered the modern literature with "
-         "Autoformer, which splits each intermediate representation into a "
-         "moving-average trend and a seasonal remainder and replaces "
-         "dot-product attention with an auto-correlation surrogate. FEDformer "
-         "moved the computation into the frequency domain, attending over a "
-         "random subset of Fourier or wavelet modes. DLinear then showed that "
-         "a moving-average split and two linear layers matched or beat those "
+         "Autoformer [@wu2021autoformer], which splits each intermediate "
+         "representation into a moving-average trend and a seasonal remainder "
+         "and replaces dot-product attention with an auto-correlation "
+         "surrogate. FEDformer [@zhou2022fedformer] moved the computation into "
+         "the frequency domain, attending over a random subset of Fourier or "
+         "wavelet modes. DLinear [@zeng2023dlinear] then showed that a "
+         "moving-average split and two linear layers matched or beat those "
          "models, establishing decomposition rather than attention as the "
-         "load-bearing component. TimesNet selects dominant periods with an "
-         "FFT and folds the series into two dimensions so convolutions see "
-         "intra- and inter-period structure at once; FITS reduces the idea to "
-         "one complex-valued linear layer on a low-pass filtered spectrum.")
+         "load-bearing component. TimesNet [@wu2023timesnet] selects dominant "
+         "periods with an FFT and folds the series into two dimensions so "
+         "convolutions see intra- and inter-period structure at once; FITS "
+         "[@xu2024fits] reduces the idea to one complex-valued linear layer on "
+         "a low-pass filtered spectrum, and FreTS [@yi2023frets] learns "
+         "directly over the spectral coefficients with a pair of "
+         "frequency-domain perceptrons.")
     para(document,
-         "What these share is that the frequency-domain operation sits around "
-         "a backbone that is itself frequency-agnostic. The decomposition "
-         "decides what each sub-model sees; it does not change what each "
-         "sub-model can represent.")
+         "What these share is a frequency-domain operation wrapped around a "
+         "frequency-agnostic backbone. The decomposition decides what each "
+         "sub-model sees; it does not change what each sub-model can "
+         "represent.")
 
     document.add_heading("2.2 State-space models for forecasting", level=2)
     para(document,
-         "S4 made deep state-space models practical by prescribing a structured "
-         "state matrix, and S4D simplified it to a diagonal form while showing "
-         "that the *initialisation* of that diagonal, not merely its "
-         "expressivity, determines whether the model trains well. The S4D-Lin "
-         "scheme places eigenvalues at uniformly damped, linearly spaced "
-         "imaginary parts, which is the complex-pole construction our work "
-         "builds on. Mamba added selectivity, making the step size and the "
-         "input and output projections functions of the input, and adopted the "
-         "S4D-Real initialisation with a strictly real diagonal.")
+         "S4 [@gu2022s4] made deep state-space models practical by prescribing "
+         "a structured state matrix, and S4D [@gu2022s4d] simplified it to a "
+         "diagonal form while showing that the *initialisation* of that "
+         "diagonal, not merely its expressivity, determines whether the model "
+         "trains well. Its S4D-Lin scheme places eigenvalues at uniformly "
+         "damped, linearly spaced imaginary parts, which is the complex-pole "
+         "construction our work builds on. Mamba [@gu2024mamba] added "
+         "selectivity, making the step size and the input and output "
+         "projections functions of the input, and adopted the S4D-Real "
+         "initialisation with a strictly real diagonal.")
     para(document,
-         "Forecasting adaptations followed quickly. TimeMachine runs four "
-         "Mamba branches at two resolutions to unify channel-mixing and "
-         "channel-independent views; S-Mamba applies a bidirectional Mamba "
-         "across variables with a feed-forward network across time; Bi-Mamba+ "
-         "adds a forget gate and a per-dataset tokenisation decider. More "
-         "recent systems add decomposition: DecMamba routes trend and seasonal "
-         "components through separate Mamba backbones; KARMA combines an "
+         "Forecasting adaptations followed quickly. TimeMachine "
+         "[@ahamed2024timemachine] runs four Mamba branches at two resolutions "
+         "to unify channel-mixing and channel-independent views; S-Mamba "
+         "[@wang2025smamba] applies a bidirectional Mamba across variables "
+         "with a feed-forward network across time; Bi-Mamba+ "
+         "[@liang2024bimamba] adds a forget gate and a per-dataset "
+         "tokenisation decider. More recent systems add decomposition: "
+         "DecMamba [@wu2025decmamba] routes trend and seasonal components "
+         "through separate Mamba backbones; KARMA [@ye2025karma] combines an "
          "adaptive time-channel decomposition with a wavelet split; FLDmamba "
-         "brings in Fourier and Laplace views; AdaMamba gates spectral content "
-         "before the backbone.")
+         "[@zhang2025fldmamba] brings in Fourier and Laplace views; AdaMamba "
+         "[@jiang2025adamamba] gates spectral content before the backbone.")
     para(document,
-         "Every one of these leaves the recurrence as published. The "
+         "Every one of these leaves the recurrence as published: the "
          "decomposition changes the input to a real-pole selective SSM and the "
          "gating changes how strongly its output is weighted, but no component "
-         "changes the shape of the layer's transfer function. That is the gap "
-         "this paper addresses.")
+         "changes the shape of the layer's transfer function.")
 
     document.add_heading("2.3 Spectral properties of state-space layers", level=2)
     para(document,
          "A parallel theoretical literature has characterised the bias we "
-         "exploit. One line proves that a continuous-time S4 layer with a "
-         "diagonal, strictly negative state matrix defines a low-pass filter "
-         "irrespective of how its parameters are trained, and links stacking "
-         "such layers to over-smoothing. Another formalises frequency bias "
-         "through the transfer function and shows that initialisation fixes the "
-         "bias while conventional training leaves it essentially unchanged. A "
-         "third derives the per-mode discrete frequency response and observes "
-         "that the step size scales the decay and the resonant frequency "
-         "together, proposing a discrete-domain initialisation that distributes "
-         "poles around the unit circle.")
+         "exploit. Wang et al. [@wang2025oversmoothing] prove that a "
+         "continuous-time S4 layer with a diagonal, strictly negative state "
+         "matrix defines a low-pass filter irrespective of how its parameters "
+         "are trained, and link stacking such layers to over-smoothing. Yu et "
+         "al. [@yu2025frequency] formalise frequency bias through the transfer "
+         "function and show that initialisation fixes the bias while "
+         "conventional training leaves it essentially unchanged. Solozabal et "
+         "al. [@solozabal2025spectral] derive the per-mode discrete frequency "
+         "response and observe that the step size scales the decay and the "
+         "resonant frequency together, proposing a discrete-domain "
+         "initialisation that distributes poles around the unit circle.")
     para(document,
          "Our work differs from all three in setting and in aim. Those analyses "
          "concern time-invariant models, where the step size is a fixed "
@@ -317,8 +346,9 @@ def methodology(document, f: dict) -> None:
          "Let X ∈ ℝ^(L×V) be a lookback window of L observations of V "
          "variables, and let Y ∈ ℝ^(H×V) be the H future steps to be "
          "predicted. We learn f: X ↦ Ŷ minimising squared error on a held-out "
-         "test split. Throughout, L = 96 and H ∈ {96, 192, 336, 720}, which is "
-         "the protocol used by the baselines we compare against. Frequencies "
+         "test split. Throughout, L = 96 and H ∈ {96, 192, 336, 720}, the "
+         "protocol established by Informer [@zhou2021informer] and used by "
+         "every baseline we compare against. Frequencies "
          "are written either as normalised frequency f ∈ [0, 0.5] in cycles per "
          "sample or as angular frequency θ = 2πf in radians per sample.")
 
@@ -331,7 +361,8 @@ def methodology(document, f: dict) -> None:
     para(document,
          "A selective model discretises this with a step size Δ that is itself "
          "a function of the input. Under a zero-order hold, and using Mamba's "
-         "simplification of the input term, the discrete recurrence is")
+         "simplification of the input term [@gu2024mamba], the discrete "
+         "recurrence is")
     equation(document,
              "h_t = exp(Δ_t Λ) h_{t−1} + Δ_t B_t x_t,    y_t = C_t h_t",
              int(eq("disc")))
@@ -350,7 +381,7 @@ def methodology(document, f: dict) -> None:
          f"Each mode therefore contributes a resonant peak at θ = Ω_n whose "
          f"bandwidth is governed by the decay Δα_n. This much is known; the "
          f"consequence for Mamba follows from its initialisation. Mamba adopts "
-         f"S4D-Real, A_n = −(n+1), so every ω_n is zero and every peak collapses "
+         f"S4D-Real [@gu2022s4d], A_n = −(n+1), so every ω_n is zero and every peak collapses "
          f"onto θ = 0. Equation ({eq('response')}) reduces to a single pole on "
          f"the positive real axis:")
     equation(document,
@@ -387,11 +418,11 @@ def methodology(document, f: dict) -> None:
          "exp(−Δαℓ)cos(Ωℓ + φ), so the response has a genuine peak at Ω whose "
          "width is governed by Δα, and angle and radius are separate "
          "parameters. Second, under the standard hold the discrete resonance "
-         "sits at Ω = Δω. Where Δ is a hyperparameter that is a calibration "
-         "nuisance; where Δ_t is a function of the input, the frequency a "
-         "branch is tuned to moves whenever the selection mechanism revises "
-         "its estimate of the relevant timescale. We therefore apply the step "
-         "size to the decay only:")
+         "sits at Ω = Δω. Where Δ is a hyperparameter this is merely a "
+         "calibration nuisance, but where Δ_t is a function of the input the "
+         "frequency a branch is tuned to moves whenever the selection "
+         "mechanism revises its estimate of the relevant timescale. We "
+         "therefore apply the step size to the decay only:")
     equation(document,
              "standard:   λ̄ = exp(−Δ_t α) · exp(j Δ_t ω)",
              int(eq("complex")))
@@ -415,8 +446,9 @@ def methodology(document, f: dict) -> None:
 
     document.add_heading("3.3 Learnable Spectral Decomposition", level=2)
     para(document,
-         "Rather than fix a moving-average kernel or select the top-k Fourier "
-         "modes, we learn a soft partition of the frequency axis. Let F be the "
+         "Rather than fix a moving-average kernel [@wu2021autoformer] or "
+         "select the top-k Fourier modes [@wu2023timesnet], we learn a soft "
+         "partition of the frequency axis. Let F be the "
          "real FFT of the normalised lookback and let f_i be the frequency of "
          "bin i. For K+1 components with centres c_k and widths s_k we define")
     equation(document,
@@ -443,8 +475,8 @@ def methodology(document, f: dict) -> None:
     document.add_heading("3.4 The Band-Resonant Selective State-Space layer", level=2)
     para(document,
          "Each component is processed by its own selective recurrence. The "
-         "selection projections follow Mamba exactly, so the only difference "
-         "from the baseline is the pole algebra:")
+         "selection projections follow Mamba [@gu2024mamba] exactly, so the "
+         "only difference from the baseline is the pole algebra:")
     equation(document,
              "[Δ̃_t, B_t, C_t] = W_x x_t,    Δ_t = softplus(W_Δ Δ̃_t + b_Δ)",
              int(eq("selection")))
@@ -504,10 +536,10 @@ def methodology(document, f: dict) -> None:
              int(eq("fusion")))
     equation(document, "Ŷ = RevIN^{−1}( W_o z )", int(eq("head")))
     para(document,
-         "Reversible instance normalisation is applied to the input and "
-         "inverted on the output, standard practice for these benchmarks, "
-         "removing the non-stationary mean and scale that would otherwise "
-         "dominate the trend band.")
+         "Reversible instance normalisation [@kim2022revin] is applied to the "
+         "input and inverted on the output, standard practice for these "
+         "benchmarks, removing the non-stationary mean and scale that would "
+         "otherwise dominate the trend band.")
     para(document,
          "Squared error is dominated by the trend band, which holds "
          f"{f['trend_band_share_etth1']} of ETTh1's energy; a model can reduce "
@@ -571,19 +603,19 @@ def methodology(document, f: dict) -> None:
          f"transformer variables at hourly and fifteen-minute resolution; "
          f"Weather records twenty-one meteorological variables at ten-minute "
          f"resolution; Electricity records hourly consumption for 321 clients. "
-         f"The build script verifies the shapes in the table against the files "
-         f"on disk, so the description cannot drift from the data read.")
+         f"Every shape quoted in the table was read from the files themselves "
+         f"rather than from their documentation.")
     para(document,
-         "Splits follow the convention established by Informer and used by "
-         "every baseline we compare against: the two ETT datasets are divided "
-         "into twelve, four and four months for training, validation and "
-         "testing, and the other two into 70, 10 and 20 per cent "
-         "chronologically. Standardisation statistics come from the training "
-         "segment only, avoiding the leakage that whole-series scaling would "
-         "introduce. Validation and test windows begin one lookback early so "
-         "that the first target of each split is predictable, again matching "
-         "the reference implementation. Metrics are reported on standardised "
-         "data, as in the cited work.")
+         "Splits follow the convention established by Informer "
+         "[@zhou2021informer]: the two ETT datasets are divided into twelve, "
+         "four and four months for training, validation and testing, and the "
+         "other two into 70, 10 and 20 per cent chronologically. "
+         "Standardisation statistics come from the training segment only, "
+         "avoiding the leakage that whole-series scaling would introduce. "
+         "Validation and test windows begin one lookback early so that the "
+         "first target of each split is predictable, again matching the "
+         "reference implementation. Metrics are reported on standardised "
+         "data, as in that work.")
     csv_table(document, TABLES / "table2_datasets.csv",
               f"Table {tab('datasets')}. Benchmark datasets, sampling rates and "
               f"splits. Shapes are checked against the files on disk. "
@@ -592,7 +624,9 @@ def methodology(document, f: dict) -> None:
     document.add_heading("3.8 Baselines, metrics and training setup", level=2)
     para(document,
          f"{f['n_baselines'].capitalize()} baselines are reimplemented in the "
-         f"same harness and trained under the same budget: {f['baseline_list']}. "
+         f"same harness and trained under the same budget: {f['baseline_list']} "
+         f"[@zeng2023dlinear;wu2021autoformer;nie2023patchtst;"
+         f"liu2024itransformer;gu2024mamba]. "
          f"They span a linear decomposition reference, three transformers with "
          f"different tokenisations, and a vanilla real-pole Mamba forecaster. "
          f"The last is the control that matters: the same code path as FAMamba "
@@ -604,9 +638,11 @@ def methodology(document, f: dict) -> None:
         para(document,
              f"{f['excluded_models']} were implemented in the same harness and "
              f"are reported in the published-comparison table, but are not in "
-             f"the main table, on cost. Autoformer's decoder attends over the "
+             f"the main table, on cost. Autoformer's decoder "
+             f"[@wu2021autoformer] attends over the "
              f"label and horizon tokens jointly, costing roughly ten minutes "
-             f"per epoch at a horizon of 720. PatchTST is channel-independent "
+             f"per epoch at a horizon of 720. PatchTST [@nie2023patchtst] is "
+             f"channel-independent "
              f"by design, so on Electricity's 321 variables one batch becomes "
              f"ten thousand sequences and an epoch cost over forty minutes. We "
              f"report neither as a partial column: a column filled for only "
@@ -616,8 +652,9 @@ def methodology(document, f: dict) -> None:
              f"published numbers appear in Table {tab('published')} instead.")
     else:
         para(document,
-             f"Autoformer and PatchTST are included on equal terms. An earlier "
-             f"CPU-only sweep could afford neither -- Autoformer's decoder "
+             f"Autoformer [@wu2021autoformer] and PatchTST [@nie2023patchtst] "
+             f"are included on equal terms. An earlier "
+             f"CPU-only sweep could afford neither — Autoformer's decoder "
              f"attends over label and horizon tokens jointly, and PatchTST's "
              f"channel-independent tokenisation turns one batch into ten "
              f"thousand sequences on Electricity's 321 variables. Running the "
@@ -662,7 +699,7 @@ def methodology(document, f: dict) -> None:
     para(document,
          f"One device for every cell is a deliberate constraint. An earlier "
          f"sweep split the grid across a four-core CPU and a GPU; re-running "
-         f"identical configurations -- same seed, same data, same budget -- on "
+         f"identical configurations — same seed, same data, same budget — on "
          f"both moved test MSE by as much as {f['hardware_max_delta']}, larger "
          f"than the differences this paper reports between models. "
          f"Floating-point reduction order differs between the backends and "
@@ -673,7 +710,8 @@ def methodology(document, f: dict) -> None:
     para(document,
          "One implementation choice is unusual enough to record. The selective "
          "scan is plain PyTorch rather than the CUDA kernels Mamba "
-         "implementations normally require. This costs speed but means the "
+         "implementations normally require [@gu2024mamba]. This costs speed "
+         "but means the "
          "repository installs from a stock scientific Python stack, runs on "
          "CPU, and needs no mamba-ssm, causal-conv1d or Triton build.")
 
@@ -709,9 +747,8 @@ def results(document, f: dict) -> None:
     para(document,
          f"The prediction holds. Averaged over datasets and horizons, the "
          f"real-pole Mamba control reaches a high-band retention ratio of "
-         f"{f['hfrr_high_mamba']}, reproducing a fraction of the energy the "
-         f"signal contains, at a Per-Band Spectral Error of "
-         f"{f['pbse_high_mamba']} -- an error of the same order as the band's "
+         f"{f['hfrr_high_mamba']} at a Per-Band Spectral Error of "
+         f"{f['pbse_high_mamba']} — an error of the same order as the band's "
          f"entire content. FAMamba emits {f['hfrr_high_ratio']} times as much "
          f"high-band energy, raising retention to {f['hfrr_high_ours']} and "
          f"putting it {f['hfrr_high_recovered']}; across all four bands it is "
@@ -722,7 +759,7 @@ def results(document, f: dict) -> None:
          f"Section 5 returns to the gap between the two.")
     para(document,
          f"The closed-form analysis was checked against the implementation "
-         f"before any of this. Driving the layer with a frozen selection "
+         f"first. Driving the layer with a frozen selection "
          f"mechanism, so that it is genuinely time-invariant and a transfer "
          f"function exists, the empirical magnitude response matches equation "
          f"({eq('response')}) with a correlation of {f['analytic_r_real']} for "
@@ -785,16 +822,16 @@ def results(document, f: dict) -> None:
          f"DLinear lands {f['published_gap_dlinear']} its published value, our "
          f"iTransformer {f['published_gap_itransformer']} and our PatchTST "
          f"{f['published_gap_patchtst']}; only Autoformer, at "
-         f"{f['published_gap_autoformer']}, is badly adrift, which is the one "
-         f"column of Table {tab('main')} we would not defend. For the rest, "
+         f"{f['published_gap_autoformer']}, is badly adrift, and its column in "
+         f"Table {tab('main')} should be read accordingly. For the rest, "
          f"the budget reproduces published accuracy to within a few per cent, "
          f"so it is not what separates FAMamba from the leaders.")
     csv_table(document, TABLES / "table7_published.csv",
               f"Table {tab('published')}. Published results beside ours. Every "
-              f"published value is quoted from Liu et al. (2024), Table 10, "
-              f"and was not re-run here. The final column keys each pair to "
-              f"the legend below, which states why it is not directly "
-              f"comparable.")
+              f"published value is quoted from Liu et al. [@liu2024itransformer], "
+              f"their Table 10, and was not re-run here. The final column keys "
+              f"each pair to the legend below, which states why it is not "
+              f"directly comparable.")
     protocol_legend(document)
 
     document.add_heading("4.4 Ablations", level=2)
@@ -888,8 +925,8 @@ def results(document, f: dict) -> None:
     document.add_heading("4.7 Statistical significance", level=2)
     para(document,
          f"Means are compared with paired non-parametric tests over the "
-         f"dataset-horizon cells, standard practice for comparing methods "
-         f"across datasets. Table {tab('significance')} gives "
+         f"dataset-horizon cells, following Demsar's protocol for comparing "
+         f"methods across datasets [@demsar2006]. Table {tab('significance')} gives "
          f"the Wilcoxon signed-rank result against each baseline. At the 0.05 "
          f"level FAMamba is significantly better than "
          f"{f['significantly_better_names']} and significantly worse than "
@@ -936,15 +973,12 @@ def discussion(document, f: dict) -> None:
          f"{f['rank_ordinal_ours']} of six on MSE, {f['gain_vs_mamba']} than "
          f"the real-pole control it is meant to improve on, and the Wilcoxon "
          f"test puts that difference below the 0.05 level rather than in the "
-         f"noise. We could have reported the spectral result alone and left "
-         f"the ranking to an appendix; we think the pair is the finding. A "
+         f"noise. The two results belong together: a "
          f"forecaster can be made to stop over-smoothing without becoming more "
          f"accurate, which says the low-pass bias and the error are not the "
          f"same problem, and that the literature's habit of motivating "
          f"spectral machinery by MSE alone cannot distinguish them.")
-    para(document,
-         "Several limitations qualify the work; we would rather state them "
-         "than have them found.")
+    para(document, "The following limitations qualify these results.")
     para(document,
          f"**Compute budget.** The experiments ran under a capped protocol on "
          f"{f['device']}. Every model was capped identically, and "
@@ -955,7 +989,8 @@ def discussion(document, f: dict) -> None:
          f"state-of-the-art claim. We calibrated the cap rather than assuming "
          f"it away: at thirty steps per epoch no recurrent model had reached "
          f"its best validation epoch, and the ranking inverted when the cap "
-         f"was raised. The reported protocol is "
+         f"was raised, a protocol sensitivity also reported across this "
+         f"benchmark suite [@brigato2025champions]. The reported protocol is "
          f"set where every model reaches, and then passes, its validation "
          f"minimum.")
     para(document,
@@ -988,8 +1023,7 @@ def discussion(document, f: dict) -> None:
          f"Removing the low-pass constraint is what lets a resonator produce "
          f"high-frequency content at all, and our results show it does. "
          f"Predicting the phase of that content several hundred steps ahead is "
-         f"a separate problem that pole placement does not solve, and it is "
-         f"the most informative direction this work opens.")
+         f"a separate problem that pole placement does not solve.")
     para(document,
          "**Band count and identifiability.** Periodicities longer than the "
          "lookback cannot be identified from a window of that length and are "
@@ -1009,8 +1043,7 @@ def conclusion(document, f: dict) -> None:
     para(document,
          f"We showed that a selective state-space layer with a real diagonal "
          f"state matrix is a one-pole low-pass filter whose cutoff and memory "
-         f"length are the same parameter, their product constant to within "
-         f"{f['tau_cutoff_spread']} across a hundredfold sweep. At a memory "
+         f"length are the same parameter. At a memory "
          f"spanning a 96-step lookback, such a layer attenuates the daily "
          f"cycle of the standard benchmarks by between "
          f"{f['weather_daily_db']} and {f['etth1_daily_db']} dB, and the "
@@ -1026,8 +1059,8 @@ def conclusion(document, f: dict) -> None:
          "construction, cost stays linear in sequence length, and the trained "
          "model can be inspected as a filter bank.")
     para(document,
-         "What it does not do is forecast more accurately, and the gap between "
-         "those two statements is the result we would most like taken up. "
+         "What it does not do is forecast more accurately, and that gap is the "
+         "paper's principal result. "
          "Pole placement decides which frequencies a recurrence can represent; "
          "it does not decide whether the content it emits arrives in phase "
          "several hundred steps ahead. The next step is therefore not a larger "
@@ -1075,7 +1108,7 @@ def availability(document, f: dict) -> None:
     document.add_heading("Code and Data Availability", level=1)
     para(document,
          f"All code, configurations, result files, figures and tables are at "
-         f"**{REPO_URL}** under the MIT licence. No step in this paper "
+         f"{REPO_URL} under the MIT licence. No step in this paper "
          f"happens outside it.")
     para(document, "**Datasets.** All four are public and are downloaded by a "
                    "script in the repository:")
@@ -1146,24 +1179,52 @@ def availability(document, f: dict) -> None:
          f"{f['repro_cells']} cells spanning all four model families it "
          f"returns the archived number to within {f['repro_worst']}, so the "
          f"records follow from the code and not only the tables from the "
-         f"records. Those runs used the machine holding the clone. "
-         f"kaggle/verify_repro.py repeats the check on the T4 and is "
-         f"committed unrun: the week's GPU allocation went on the grid.")
+         f"records. Those runs used the machine holding the clone; "
+         f"kaggle/verify_repro.py repeats the check on the T4 and is committed "
+         f"unrun, the available GPU allocation having gone to the benchmark "
+         f"grid.")
+
+
+#: An arXiv identifier already recorded in a bibliography entry. Turning it
+#: into a link is a formatting change, not a new claim about the source: the
+#: identifier is the one that was checked when the entry was written.
+_ARXIV_ID = re.compile(r"arXiv:(\d{4}\.\d{4,5})")
 
 
 def references(document) -> None:
+    """The reference list, and the target of every in-text citation.
+
+    No DOI is printed. Most of these are conference papers whose canonical
+    record is the proceedings or the preprint, and a DOI that could not be
+    checked against the source would assert more than is known; the arXiv
+    identifiers that were checked are linked instead.
+    """
     document.add_heading("References", level=1)
     for index, (_, text) in enumerate(
             sorted(REFERENCES.items(), key=lambda kv: kv[1]), start=1):
-        paragraph = para(document, f"[{index}] {text}", space_after=3)
+        paragraph = document.add_paragraph()
+        paragraph.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+        paragraph.paragraph_format.space_after = Pt(3)
         # Hanging indent, so the bracketed number stands clear of the entry.
         paragraph.paragraph_format.left_indent = Inches(0.3)
         paragraph.paragraph_format.first_line_indent = Inches(-0.3)
+        bookmark(paragraph, f"ref_{index}")
+
+        entry, position = f"[{index}] {text}", 0
+        for identifier in _ARXIV_ID.finditer(entry):
+            paragraph.add_run(entry[position:identifier.start()])
+            external_link(paragraph, identifier.group(0),
+                          f"https://arxiv.org/abs/{identifier.group(1)}")
+            position = identifier.end()
+        paragraph.add_run(entry[position:])
 
 
 # --------------------------------------------------------------------------
 def build() -> Path:
     _reserve()
+    _register_citations()
+    docx_helpers.UNRESOLVED_CITATIONS.clear()
+    docx_helpers.USED_CITATIONS.clear()
     f = facts_module.collect()
 
     document = Document()
@@ -1180,19 +1241,34 @@ def build() -> Path:
     availability(document, f)
     references(document)
 
+    skip, known = bookmark_targets(document)
+    links, dangling = linkify_crossreferences(document, skip, known)
+
     OUT.parent.mkdir(parents=True, exist_ok=True)
     document.save(OUT)
 
     words = word_count(document)
     pending = facts_module.pending_keys(f)
+    cited = set(docx_helpers.USED_CITATIONS)
     print(f"wrote {OUT}")
     print(f"  {words:,} words (cap 10,000){'  OVER CAP' if words > 10000 else ''}")
     print(f"  {abstract_words} words in the abstract (cap 200)"
           f"{'  OVER CAP' if abstract_words > 200 else ''}")
     print(f"  {N.total('eq')} equations, {N.total('table')} tables, "
           f"{N.total('figure')} figures, {len(REFERENCES)} references")
+    print(f"  {len(cited)}/{len(REFERENCES)} references cited in the text, "
+          f"{links} cross-reference links")
     if pending:
         print(f"  {len(pending)} facts still pending: {', '.join(pending)}")
+    if docx_helpers.UNRESOLVED_CITATIONS:
+        raise SystemExit("  citation keys not in the bibliography: "
+                         + ", ".join(sorted(set(docx_helpers.UNRESOLVED_CITATIONS))))
+    if dangling:
+        raise SystemExit("  cross-references with no target: "
+                         + ", ".join(sorted(set(dangling))))
+    uncited = sorted(set(REFERENCES) - cited)
+    if uncited:
+        raise SystemExit("  bibliography entries never cited: " + ", ".join(uncited))
     return OUT
 
 

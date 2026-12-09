@@ -59,6 +59,49 @@ def body_words(document) -> int:
     return count
 
 
+W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+R = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
+
+
+def link_report(path: Path) -> dict:
+    """Count the links in the saved file and find the ones that go nowhere.
+
+    Read from the package rather than through python-docx: a hyperlink is an
+    element wrapping its runs, and whether its anchor matches a bookmark is a
+    property of the XML, not of the text that renders.
+    """
+    import zipfile
+    from xml.etree import ElementTree
+
+    with zipfile.ZipFile(path) as package:
+        document = ElementTree.fromstring(package.read("word/document.xml"))
+        relations = ElementTree.fromstring(
+            package.read("word/_rels/document.xml.rels"))
+
+    external_ids = {relation.get("Id") for relation in relations
+                    if relation.get("TargetMode") == "External"}
+    bookmarks = {mark.get(f"{W}name")
+                 for mark in document.iter(f"{W}bookmarkStart")}
+
+    citations, crossrefs, external, dead_internal, dead_external = 0, 0, 0, 0, 0
+    cited_numbers = set()
+    for link in document.iter(f"{W}hyperlink"):
+        anchor = link.get(f"{W}anchor")
+        if anchor is None:
+            external += 1
+            dead_external += link.get(f"{R}id") not in external_ids
+            continue
+        dead_internal += anchor not in bookmarks
+        if anchor.startswith("ref_"):
+            citations += 1
+            cited_numbers.add(anchor.split("_")[1])
+        else:
+            crossrefs += 1
+    return {"citations": citations, "crossrefs": crossrefs, "external": external,
+            "dead_internal": dead_internal, "dead_external": dead_external,
+            "bookmarks": len(bookmarks), "cited_numbers": cited_numbers}
+
+
 def main() -> int:
     if not DOC.exists():
         print(f"no manuscript at {DOC}; run python -m paper.build_manuscript")
@@ -166,6 +209,33 @@ def main() -> int:
     pending = [t for t in texts if "[pending" in t]
     report.check(not pending, "no unresolved placeholder in the text",
                  f"{len(pending)} paragraphs contain a pending marker")
+
+    # 12. Citations and cross-references are live and land somewhere.
+    links = link_report(DOC)
+    report.check(links["citations"] > 0 and not links["dead_internal"],
+                 "in-text citations link to their bibliography entry",
+                 f"{links['citations']} citation links, "
+                 f"{links['dead_internal']} dead")
+    report.check(links["crossrefs"] > 0 and not links["dead_internal"],
+                 "figure, table, equation and section references are live",
+                 f"{links['crossrefs']} cross-reference links to "
+                 f"{links['bookmarks']} targets")
+    report.check(links["external"] > 0 and not links["dead_external"],
+                 "repository, dataset and arXiv links resolve",
+                 f"{links['external']} external links, "
+                 f"{links['dead_external']} broken")
+
+    # 13. Every reference is cited, and every citation resolves.
+    cited = {int(n) for n in links["cited_numbers"]}
+    numbered = {int(re.match(r"^\[(\d+)\]", t).group(1)) for t in refs}
+    report.check(cited == numbered, "every reference is cited in the text",
+                 f"{len(cited)}/{len(numbered)} cited"
+                 + (f"; uncited {sorted(numbered - cited)}" if numbered - cited else ""))
+
+    # 14. No authoring markup survived into the page.
+    leaked = [t for t in texts if "[@" in t or "**" in t]
+    report.check(not leaked, "no citation or emphasis markup left on the page",
+                 f"{len(leaked)} paragraphs still contain markup")
 
     print(f"checking {DOC.name}\n")
     return 1 if report.render() else 0

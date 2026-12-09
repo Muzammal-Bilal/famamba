@@ -25,6 +25,9 @@ PDF = DOCX.with_suffix(".pdf")
 
 #: Word's enumeration for "save a copy as PDF".
 WD_FORMAT_PDF = 17
+#: Build the PDF's navigation outline from the document's headings. The links
+#: inside the text are carried over either way; this is the side panel.
+WD_HEADING_BOOKMARKS = 1
 
 
 def _via_word(source: Path, target: Path) -> bool:
@@ -43,6 +46,17 @@ def _via_word(source: Path, target: Path) -> bool:
         document = word.Documents.Open(str(source), ReadOnly=True,
                                        AddToRecentFiles=False)
         try:
+            # ExportAsFixedFormat rather than SaveAs: it is the call that
+            # takes CreateBookmarks, so the citation and cross-reference
+            # links are joined by a heading outline the reader can navigate.
+            document.ExportAsFixedFormat(
+                OutputFileName=str(target),
+                ExportFormat=WD_FORMAT_PDF,
+                OpenAfterExport=False,
+                CreateBookmarks=WD_HEADING_BOOKMARKS,
+                DocStructureTags=True,
+                BitmapMissingFonts=True)
+        except Exception:                    # noqa: BLE001 - older Word builds
             document.SaveAs(str(target), FileFormat=WD_FORMAT_PDF)
         finally:
             document.Close(SaveChanges=False)
