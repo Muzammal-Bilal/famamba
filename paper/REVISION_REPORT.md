@@ -217,6 +217,55 @@ al., Brigato et al.
 No author name, publication detail, arXiv identifier or DOI was invented. See
 the unresolved items below for what could not be fully verified.
 
+## 7a. Reference currency and venue quality
+
+Audited every entry for recency and venue. **24 of 25 references are from
+2021–2026**, i.e. within the last five years.
+
+The single exception is **[3] Demšar (2006)**, retained deliberately. It is the
+methodological source for the Friedman and Nemenyi procedure used in
+Appendix D, so citing anything else for that procedure would be wrong, and the
+assignment's own rule 7 asks for "the latest relevant, credible studies *while
+retaining essential foundational citations*". It is in the Journal of Machine
+Learning Research and is the standard reference in this area.
+
+Six entries were arXiv preprints. Checking each against OpenAlex and Crossref
+showed **four had since been published**, and those citations were upgraded to
+the version of record:
+
+| Reference | Was | Now |
+| --- | --- | --- |
+| [2] Brigato et al. | arXiv:2502.14045 (2025) | Transactions on Machine Learning Research (2026) |
+| [12] Solozabal et al. | arXiv:2508.20441 (2025) | NeurIPS 2025, pp. 43314–43340 |
+| [18] Ye et al. (KARMA) | arXiv:2506.08939 (2025) | Lecture Notes in Computer Science, Springer, pp. 266–276 (2025) |
+| [23] Zhang et al. (FLDmamba) | arXiv:2507.12803 (2025) | Neural Networks, 110029 (2026) |
+
+Two remain preprints because no published version exists yet:
+**[9] Bi-Mamba+** (arXiv:2404.15772) and **[7] AdaMamba** (arXiv:2604.23239,
+posted April 2026). Both are cited for specific architectural claims the paper
+needs, and both are labelled as arXiv so a reader can see their status. The
+remaining nineteen are at ICLR, NeurIPS, ICML, AAAI, COLM, ECAI, JMLR,
+Neurocomputing, Neural Networks, TMLR or Computers, Materials and Continua.
+
+## 7b. Research-gap synthesis after the literature table
+
+Added a paragraph immediately after Table 8 in Appendix A that reads the
+twenty studies' limitation column as four gaps: frequency machinery placed in
+front of the backbone rather than inside the state transition; Mamba
+forecasters inheriting the real-diagonal initialisation unexamined; theory
+that is time-invariant and either global or initialisation-only; and
+evaluations that motivate a spectral mechanism but report only MSE and MAE.
+The paragraph closes by saying which of the four this paper addresses and how.
+
+## 7c. Limitations rewritten
+
+Section 6's limitations were six separate paragraphs, each opening with a bold
+label (Compute budget, Seeds, Scope of the theory, Stability, Band count and
+identifiability, Generality). They are now two continuous paragraphs with no
+bold, about 25% shorter. Every limitation is preserved — none was dropped to
+save space. The adjacent phase-hypothesis paragraph lost its bold lead-in too,
+for consistency.
+
 ## 8. Presentation
 
 All ten figures were regenerated from `analysis/make_figures.py` and
@@ -314,12 +363,13 @@ statements, which are the link targets).
 These need missing evidence or an author decision. The paper is **not** claimed
 to be fully verified or submission-ready while they stand.
 
-1. **Word count definition.** The assignment caps the manuscript at 10,000
-   words without saying what counts. The narrative text — prose, display
-   equations and the table and figure captions — is 9,819 words, within the
-   cap. Adding the table cells (2,265, which includes the Algorithm 1
-   listing), the bibliography (736) and the headings (134) gives 12,954. The
-   build and
+1. **Word count definition, now close to the limit.** The assignment caps the
+   manuscript at 10,000 words without saying what counts. The narrative text
+   — prose, display equations and the table and figure captions — is 9,946
+   words, which leaves only 54 words of headroom; adding the gap-synthesis
+   paragraph consumed most of what the limitations rewrite freed. Adding the
+   table cells (2,265, which includes the Algorithm 1 listing), the
+   bibliography (768) and the headings (134) gives 13,113. The build and
    `check_rubric` now print both figures with the breakdown so the judgement is
    visible rather than buried, and the check is applied to the narrative count.
    **An author should confirm which rule the venue applies.** If the inclusive

@@ -39,9 +39,10 @@ REFERENCES: dict[str, str] = {
         "Neural Information Processing Systems (NeurIPS), 35, pp. 35971-35983."
     ),
     "solozabal2025spectral": (
-        "Solozabal, R., Bojkovic, V., AlQuabeh, H., Inui, K. and Takac, M. (2025) "
-        "'Uncovering the spectral bias in diagonal state space models', "
-        "arXiv:2508.20441."
+        "Solozabal, R., Bojkovic, V., AlQuabeh, H., Inui, K. and Takac, M. "
+        "(2025) 'Uncovering the spectral bias in diagonal state space "
+        "models', in Advances in Neural Information Processing Systems "
+        "(NeurIPS), pp. 43314-43340. arXiv:2508.20441."
     ),
     "yu2025frequency": (
         "Yu, A., Lyu, D., Lim, S.H., Mahoney, M.W. and Erichson, N.B. (2025) "
@@ -78,13 +79,15 @@ REFERENCES: dict[str, str] = {
         "Ye, H., Duan, G., Zeng, H., Zhu, Y., Meng, L., Zheng, X. and Zhu, Y. "
         "(2025) "
         "'KARMA: a multilevel decomposition hybrid Mamba framework for "
-        "multivariate long-term time series forecasting', arXiv:2506.08939."
+        "multivariate long-term time series forecasting', in Wireless "
+        "Artificial Intelligent Computing Systems and Applications, Lecture "
+        "Notes in Computer Science. Springer, pp. 266-276."
     ),
-    "zhang2025fldmamba": (
+    "zhang2026fldmamba": (
         "Zhang, Q., Yu, C., Wang, H., Yan, Y., Cao, Y., Yiu, S.M., Wu, T. and "
-        "Yin, H. (2025) 'FLDmamba: integrating Fourier and Laplace transform "
+        "Yin, H. (2026) 'FLDmamba: integrating Fourier and Laplace transform "
         "decomposition with Mamba for enhanced time series prediction', "
-        "arXiv:2507.12803."
+        "Neural Networks, 110029."
     ),
     "jiang2026adamamba": (
         "Jiang, X., Loo, M., Li, W., Zhang, M., Guan, J. and Zhou, S. (2026) "
@@ -148,10 +151,11 @@ REFERENCES: dict[str, str] = {
         "forecasting against distribution shift', in International Conference "
         "on Learning Representations (ICLR)."
     ),
-    "brigato2025champions": (
-        "Brigato, L., Morand, R., Strommen, K., Panagiotou, M., Schmidt, M. and "
-        "Mougiakakou, S. (2025) 'There are no champions in supervised long-term "
-        "time series forecasting', arXiv:2502.14045."
+    "brigato2026champions": (
+        "Brigato, L., Morand, R., Strommen, K.J., Panagiotou, M., Schmidt, "
+        "M.H. and Mougiakakou, S.G. (2026) 'There are no champions in "
+        "supervised long-term time series forecasting', Transactions on "
+        "Machine Learning Research. arXiv:2502.14045."
     ),
     "demsar2006": (
         "Demsar, J. (2006) 'Statistical comparisons of classifiers over multiple "
@@ -291,8 +295,8 @@ STUDIES: list[dict[str, str]] = [
         "limitation": "Frequency structure imposed before the SSM; its transfer function unchanged",
     },
     {
-        "key": "zhang2025fldmamba",
-        "study": "FLDmamba (2025)",
+        "key": "zhang2026fldmamba",
+        "study": "FLDmamba (2026)",
         "family": "Frequency + Mamba",
         "method": "Fourier filtering for periodicity with a Laplace view of transients",
         "datasets": "ETT, ECL, Weather, Exchange and others",
@@ -336,8 +340,8 @@ STUDIES: list[dict[str, str]] = [
         "limitation": "Tunes a global bias, not poles matched to seasonal bands",
     },
     {
-        "key": "brigato2025champions",
-        "study": "No champions in LTSF (2025)",
+        "key": "brigato2026champions",
+        "study": "No champions in LTSF (2026)",
         "family": "Benchmarking study",
         "method": "Reproducible re-evaluation of eight models on fourteen datasets",
         "datasets": "Fourteen standard forecasting benchmarks",
@@ -373,7 +377,7 @@ CLOSEST: list[dict[str, str]] = [
         "poles": "Real; unchanged from Mamba",
     },
     {
-        "key": "zhang2025fldmamba",
+        "key": "zhang2026fldmamba",
         "study": "FLDmamba",
         "where": "Fourier and Laplace views of the representation",
         "poles": "Real; the views inform features, not poles",
