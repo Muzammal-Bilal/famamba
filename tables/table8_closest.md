@@ -1,4 +1,4 @@
-**Table 1. The most closely related methods, by where frequency information enters and what happens to the transition poles.**
+**Table 8. The most closely related methods, by where frequency information enters and what happens to the transition poles.**
 
 | Study | Where frequency information enters | Transition poles |
 | --- | --- | --- |

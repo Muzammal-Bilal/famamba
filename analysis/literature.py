@@ -312,43 +312,12 @@ STUDIES: list[dict[str, str]] = [
         "result": "11.5% MSE reduction on ILI against the best competing baseline",
         "limitation": "Forgetting gate stays real; frequency enters via the input term and phase is discarded",
     },
-    {
-        "key": "wang2025oversmoothing",
-        "study": "Recency and over-smoothing in SSMs (2025)",
-        "family": "SSM theory",
-        "method": "Defines low-pass as a response vanishing at high frequency; proves diagonal S4 satisfies it",
-        "datasets": "Synthetic probes and language benchmarks",
-        "result": "Holds however A, B and C are trained, and for complex-valued parameters",
-        "limitation": "Asymptotic decay rather than monotonicity; proposes polarisation, not band-matched poles",
-    },
-    {
-        "key": "solozabal2025spectral",
-        "study": "Spectral bias in diagonal SSMs (2025)",
-        "family": "SSM theory",
-        "method": "Derives the per-mode response; step size moves decay and resonance together",
-        "datasets": "Long Range Arena and synthetic signals",
-        "result": "Initialisation spreading poles evenly around the unit circle",
-        "limitation": "Time-invariant initialisation; a selective step size moves resonance at inference",
-    },
-    {
-        "key": "yu2025frequency",
-        "study": "Tuning frequency bias of SSMs (2025)",
-        "family": "SSM theory",
-        "method": "Formalises frequency bias via the transfer function; tunes by scaling",
-        "datasets": "Long Range Arena, image denoising",
-        "result": "The bias can be strengthened, weakened or reversed",
-        "limitation": "Tunes a global bias, not poles matched to seasonal bands",
-    },
-    {
-        "key": "brigato2026champions",
-        "study": "No champions in LTSF (2026)",
-        "family": "Benchmarking study",
-        "method": "Reproducible re-evaluation of eight models on fourteen datasets",
-        "datasets": "Fourteen standard forecasting benchmarks",
-        "result": "Rankings shift under small protocol changes; no consistent winner",
-        "limitation": "Motivates rather than provides a mechanism-level explanation",
-    },
 ]
+#: The three spectral analyses of state-space layers and the benchmarking
+#: study are deliberately not rows here. The columns of this table — datasets,
+#: principal result — describe forecasting systems, and filling them in for a
+#: theorem forces an awkward answer. Those four works are discussed in
+#: Sections 2.3 and 6 and appear in the positioning table of Appendix A.
 
 
 #: The studies the main text compares against directly: the Mamba forecasters
@@ -429,17 +398,18 @@ def closest_table() -> pd.DataFrame:
 
 
 def comparison_table() -> pd.DataFrame:
-    """Table 1: the literature comparison required by the rubric.
+    """The literature comparison that opens the Related Work section.
 
     The rubric asks for method, datasets, principal results and limitations.
-    The family of each study is left out: it is implicit in the method column
-    and the table has to fit a single-column page.
+    The family of each study is left out: it is implicit in the methodology
+    column and the table has to fit a single-column page. Each study carries
+    its citation so the row can be traced to the work it describes.
     """
     rows = [
         {
-            "Study": entry["study"],
-            "Method": entry["method"],
+            "Study": f"{entry['study']} [@{entry['key']}]",
             "Datasets": entry["datasets"],
+            "Methodology": entry["method"],
             "Principal result (as reported by the authors)": entry["result"],
             "Limitation addressed here": entry["limitation"],
         }
@@ -474,12 +444,12 @@ def check() -> None:
 
 def main() -> None:
     check()
-    write_table(closest_table(), "table1_closest",
-                "Table 1. The most closely related methods, by where frequency "
-                "information enters and what happens to the transition poles.")
-    write_table(comparison_table(), "table8_literature",
-                "Table 8. Comparison of representative studies in long-horizon "
+    write_table(comparison_table(), "table1_literature",
+                "Table 1. Comparison of representative studies in long-horizon "
                 "forecasting and state-space sequence modelling.")
+    write_table(closest_table(), "table8_closest",
+                "Table 8. The most closely related methods, by where frequency "
+                "information enters and what happens to the transition poles.")
     write_table(reference_list(), "references",
                 f"Reference list ({len(REFERENCES)} entries, cap {MAX_REFERENCES}).")
 

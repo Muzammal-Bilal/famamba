@@ -330,12 +330,12 @@ def main() -> None:
     agg = aggregate_seeds(main_runs(frame)) if not frame.empty else pd.DataFrame()
 
     literature.check()
-    write_table(literature.closest_table(), "table1_closest",
-                "Table 1. The most closely related methods, by where frequency "
-                "information enters and what happens to the transition poles.")
-    write_table(literature.comparison_table(), "table8_literature",
-                "Table 8. Comparison of representative studies in long-horizon "
+    write_table(literature.comparison_table(), "table1_literature",
+                "Table 1. Comparison of representative studies in long-horizon "
                 "forecasting and state-space sequence modelling.")
+    write_table(literature.closest_table(), "table8_closest",
+                "Table 8. The most closely related methods, by where frequency "
+                "information enters and what happens to the transition poles.")
     write_table(literature.reference_list(), "references",
                 f"Reference list ({len(literature.REFERENCES)} entries).")
     write_table(table2_datasets(), "table2_datasets",

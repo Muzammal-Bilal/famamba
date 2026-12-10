@@ -44,7 +44,7 @@ Section 5 now runs: 5.1 forecasting performance, 5.2 spectral diagnostics,
 5.3 ablations, 5.4 learned parameters, 5.5 efficiency, 5.6 descriptive
 comparison across cells.
 
-Moved to appendices: the twenty-study literature table (Appendix A), the
+Moved to appendices: the two-axis positioning table (Appendix A), the
 comparison with published results (Appendix B, which keeps and expands the
 explanation that the protocols are not directly comparable), the installation
 commands, script inventory and execution history (Appendix C), and the
@@ -247,15 +247,38 @@ needs, and both are labelled as arXiv so a reader can see their status. The
 remaining nineteen are at ICLR, NeurIPS, ICML, AAAI, COLM, ECAI, JMLR,
 Neurocomputing, Neural Networks, TMLR or Computers, Materials and Continua.
 
-## 7b. Research-gap synthesis after the literature table
+## 7b. Literature comparison table and research-gap synthesis
 
-Added a paragraph immediately after Table 8 in Appendix A that reads the
-twenty studies' limitation column as four gaps: frequency machinery placed in
-front of the backbone rather than inside the state transition; Mamba
-forecasters inheriting the real-diagonal initialisation unexamined; theory
-that is time-invariant and either global or initialisation-only; and
-evaluations that motivate a spectral mechanism but report only MSE and MAE.
-The paragraph closes by saying which of the four this paper addresses and how.
+The literature comparison table now opens Section 2.4 as **Table 1** rather
+than sitting in an appendix, which is where assignment rule 4 asks for it
+("Literature review. Include a mandatory comparison table..."). Its columns
+are Study, Datasets, Methodology, Principal result and Limitation addressed
+here. The principal-result column is kept because rule 4 names it, even
+though it was not among the four columns requested. Each study now carries
+its citation in the Study cell; the previous caption claimed every row did so
+when none did.
+
+The table lists **sixteen forecasting systems**. The three spectral analyses
+of state-space layers and the benchmarking study were dropped as rows,
+because "datasets" and "principal result" are not the terms a theorem is
+reported in and filling those cells forced awkward entries. All four remain
+cited: the analyses are discussed in Section 2.3 and appear in the
+positioning table, and the benchmarking study is cited in Section 6.
+
+Immediately after the table, a paragraph reads its limitation column as four
+gaps: frequency machinery placed in front of the backbone rather than inside
+the state transition; Mamba forecasters inheriting the real-diagonal
+initialisation unexamined, with AdaMamba the one exception; theory that is
+time-invariant and either global or initialisation-only; and evaluations that
+motivate a spectral mechanism but report only MSE and MAE. It closes by
+saying which three this paper addresses by placing the poles and which one by
+reporting per-band error.
+
+The two-axis positioning table (where frequency information enters, what
+happens to the transition poles) moved to Appendix A as Table 8, keeping the
+sharp comparison without duplicating the literature review. Two sentences at
+the end of Sections 2.1 and 2.2 that the gap paragraph now states more fully
+were removed as duplication.
 
 ## 7c. Limitations rewritten
 
@@ -365,11 +388,11 @@ to be fully verified or submission-ready while they stand.
 
 1. **Word count definition, now close to the limit.** The assignment caps the
    manuscript at 10,000 words without saying what counts. The narrative text
-   — prose, display equations and the table and figure captions — is 9,946
-   words, which leaves only 54 words of headroom; adding the gap-synthesis
-   paragraph consumed most of what the limitations rewrite freed. Adding the
-   table cells (2,265, which includes the Algorithm 1 listing), the
-   bibliography (768) and the headings (134) gives 13,113. The build and
+   — prose, display equations and the table and figure captions — is 9,932
+   words, which leaves 68 words of headroom; the gap-synthesis paragraph
+   consumed most of what the limitations rewrite freed. Adding the
+   table cells (2,121, which includes the Algorithm 1 listing), the
+   bibliography (768) and the headings (139) gives 12,960. The build and
    `check_rubric` now print both figures with the breakdown so the judgement is
    visible rather than buried, and the check is applied to the narrative count.
    **An author should confirm which rule the venue applies.** If the inclusive

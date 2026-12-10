@@ -81,8 +81,8 @@ def _reserve() -> None:
                 "delta", "pole", "scan", "readout", "fusion", "head",
                 "loss_spec", "loss", "pbse", "hfrr"]:
         N.number("eq", key)
-    for key in ["closest", "datasets", "main", "pbse", "ablations",
-                "efficiency", "descriptive", "literature", "published",
+    for key in ["literature", "datasets", "main", "pbse", "ablations",
+                "efficiency", "descriptive", "closest", "published",
                 "significance"]:
         N.number("table", key)
     for key in ["motivation", "architecture", "theory", "main", "pbse",
@@ -253,8 +253,7 @@ def related_work(document, f: dict) -> None:
          "on a low-pass filtered spectrum; and FreTS [@yi2023frets] learns "
          "directly over the spectral coefficients. What these share is a "
          "frequency-domain operation wrapped around a frequency-agnostic "
-         "backbone: the decomposition decides what each sub-model sees, not "
-         "what it can represent.")
+         "backbone.")
 
     document.add_heading("2.2 State-space models for forecasting", level=2)
     para(document,
@@ -280,21 +279,19 @@ def related_work(document, f: dict) -> None:
          "adaptive time-channel decomposition with a wavelet split; FLDmamba "
          "[@zhang2026fldmamba] brings in Fourier and Laplace views.")
     para(document,
-         f"In those three decomposition systems the frequency-domain "
-         f"operation sits in front of the recurrence: it changes what the "
-         f"selective layer is shown, and the layer keeps the real-pole "
+         f"In those three systems the frequency-domain operation sits in "
+         f"front of the recurrence, which keeps the real-pole "
          f"parameterisation it was published with. AdaMamba "
-         f"[@jiang2026adamamba] is the exception among the systems we "
-         f"compare, and makes the same diagnosis we do, that spectral "
-         f"operations detached from the state transition leave the recurrence "
-         f"unaffected. Its remedy differs from ours: a context-dependent "
-         f"frequency basis enters the state update through the input term and "
-         f"a joint time-frequency gate, while the gate stays real-valued and "
-         f"the phase component is reported as unhelpful and discarded, "
-         f"leaving the transition poles on the real axis. Our claim is "
-         f"therefore not that the recurrence is never touched, but that the "
-         f"pole angles are not used as the place to put frequency "
-         f"information, which is what Table {tab('closest')} sets out.")
+         f"[@jiang2026adamamba] is the exception, and makes the same "
+         f"diagnosis we do, that spectral operations detached from the state "
+         f"transition leave the recurrence unaffected. Its remedy differs "
+         f"from ours: a context-dependent frequency basis enters the state "
+         f"update through the input term and a joint time-frequency gate, "
+         f"while the gate stays real-valued and the phase component is "
+         f"reported as unhelpful and discarded, leaving the transition poles "
+         f"on the real axis. Our claim is therefore not that the recurrence "
+         f"is never touched, but that the pole angles are not used as the "
+         f"place to put frequency information.")
 
     document.add_heading("2.3 Spectral properties of state-space layers", level=2)
     para(document,
@@ -331,21 +328,50 @@ def related_work(document, f: dict) -> None:
          "the recurrent path, the part that selects and transforms "
          "frequencies rather than copying them.")
 
-    document.add_heading("2.4 Positioning", level=2)
+    document.add_heading("2.4 Comparison and research gaps", level=2)
     para(document,
-         f"Table {tab('closest')} sets the most closely related methods "
-         f"against the two questions this paper turns on: where frequency "
-         f"information enters, and what happens to the transition poles. "
-         f"Appendix A extends the comparison to twenty studies with their "
-         f"methods, datasets, reported results and limitations, quoting each "
-         f"work as its own authors reported it under their own protocol, so "
-         f"it describes the literature rather than ranking it. Appendix B is "
-         f"the only place where published numbers are set beside our "
-         f"measurements, and it states the protocol differences explicitly.")
-    csv_table(document, TABLES / "table1_closest.csv",
-              f"Table {tab('closest')}. The most closely related methods, by "
-              f"where frequency information enters and what happens to the "
-              f"transition poles. The last row is this paper.")
+         f"Table {tab('literature')} gathers the sixteen forecasting systems "
+         f"surveyed above with their datasets, methodology, headline result "
+         f"and the limitation this paper responds to, each quoted as that "
+         f"work's own authors reported it under their own protocol, so the "
+         f"table describes the literature rather than ranking it. The three "
+         f"spectral analyses of Section 2.3 are not rows here, because "
+         f"datasets and headline accuracy are not the terms in which a "
+         f"theorem is reported; Appendix A places them, and the systems "
+         f"above, on the two axes this paper turns on.")
+    csv_table(document, TABLES / "table1_literature.csv",
+              f"Table {tab('literature')}. Representative studies in "
+              f"long-horizon forecasting and state-space sequence modelling, "
+              f"with the datasets they used, the method they introduced, the "
+              f"principal result their authors reported and the limitation "
+              f"this paper responds to.")
+    para(document,
+         f"Read with the review above, the final column shows four gaps. The "
+         f"first is placement: wherever frequency machinery is added — a "
+         f"moving-average kernel [@wu2021autoformer], random Fourier modes "
+         f"[@zhou2022fedformer], top-k periods [@wu2023timesnet], a low-pass "
+         f"filter [@xu2024fits], a wavelet split [@ye2025karma], a Laplace "
+         f"view [@zhang2026fldmamba] — it sits in front of the backbone, so "
+         f"it decides what the model is shown rather than what it can "
+         f"represent. The second is inheritance: the Mamba forecasters "
+         f"contribute gating, bidirectionality, multi-scale branches or new "
+         f"tokenisation [@ahamed2024timemachine;wang2025smamba;"
+         f"liang2024bimamba;zhang2025decmamba] while keeping the "
+         f"real-diagonal initialisation unexamined, so none changes the "
+         f"frequency a mode can resonate with; AdaMamba [@jiang2026adamamba] "
+         f"is the exception, and it acts through the input term with a real "
+         f"gate and discards phase. The third is that the theory "
+         f"characterising the bias is time-invariant and either global or "
+         f"initialisation-only [@wang2025oversmoothing;solozabal2025spectral;"
+         f"yu2025frequency], so it does not describe a selective model whose "
+         f"step size moves the resonance at inference, and ties no pole to a "
+         f"band found in the data. The fourth is evaluative: these studies "
+         f"motivate a spectral mechanism and then report only MSE and MAE, "
+         f"which cannot say whether the mechanism changed spectral "
+         f"behaviour, and rankings here are themselves unstable "
+         f"[@brigato2026champions]. This paper addresses the first three by "
+         f"placing the poles on bands learned from the data and the fourth "
+         f"by reporting per-band error and retention beside MSE.")
 
 
 def _dataset_sources() -> str:
@@ -1352,43 +1378,17 @@ def availability(document, f: dict) -> None:
 
 # --------------------------------------------------------------------------
 def appendices(document, f: dict) -> None:
-    document.add_heading("Appendix A. Extended Literature Comparison", level=1)
+    document.add_heading("Appendix A. Positioning on the Two Axes", level=1)
     para(document,
-         f"Table {tab('literature')} extends the comparison of Section 2.4 to "
-         f"the twenty studies surveyed, each with a citation to its source. "
-         f"The columns record where frequency information enters the model "
-         f"and what, if anything, the work does to the recurrence itself.")
-    csv_table(document, TABLES / "table8_literature.csv",
-              f"Table {tab('literature')}. Twenty frequency-aware sequence "
-              f"models, their reported results and their limitations. Every "
-              f"row carries the citation for the study it describes.")
-    para(document,
-         f"Read together, the final column shows four gaps. The first is "
-         f"placement: wherever frequency machinery is added — a "
-         f"moving-average kernel [@wu2021autoformer], random Fourier modes "
-         f"[@zhou2022fedformer], top-k periods [@wu2023timesnet], a low-pass "
-         f"filter [@xu2024fits], a wavelet split [@ye2025karma], a Laplace "
-         f"view [@zhang2026fldmamba] — it sits in front of the backbone, so "
-         f"it decides what the model is shown rather than what it can "
-         f"represent. The second is inheritance: the Mamba forecasters "
-         f"contribute gating, bidirectionality, multi-scale branches or new "
-         f"tokenisation [@ahamed2024timemachine;wang2025smamba;"
-         f"liang2024bimamba;zhang2025decmamba] while keeping the "
-         f"real-diagonal initialisation unexamined, so none changes the "
-         f"frequency a mode can resonate with; AdaMamba "
-         f"[@jiang2026adamamba] is the exception, and it acts through the "
-         f"input term with a real gate and discards phase. The third is that "
-         f"the theory characterising the bias is time-invariant and either "
-         f"global or initialisation-only [@wang2025oversmoothing;"
-         f"solozabal2025spectral;yu2025frequency], so it does not describe a "
-         f"selective model whose step size moves the resonance at inference, "
-         f"and ties no pole to a band found in the data. The fourth is "
-         f"evaluative: these studies motivate a spectral mechanism and then "
-         f"report only MSE and MAE, which cannot say whether the mechanism "
-         f"changed spectral behaviour, and rankings here are themselves "
-         f"unstable [@brigato2026champions]. We address the first three by "
-         f"placing the poles and the fourth by reporting per-band error and "
-         f"retention beside MSE.")
+         f"Table {tab('closest')} sets the most closely related work, "
+         f"including the three spectral analyses left out of Table "
+         f"{tab('literature')}, against the two questions this paper turns "
+         f"on: where frequency information enters the model, and what "
+         f"happens to the transition poles.")
+    csv_table(document, TABLES / "table8_closest.csv",
+              f"Table {tab('closest')}. The most closely related methods, by "
+              f"where frequency information enters and what happens to the "
+              f"transition poles. The last row is this paper.")
 
     document.add_heading("Appendix B. Comparison with Published Results",
                          level=1)

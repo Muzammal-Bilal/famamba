@@ -147,23 +147,26 @@ def main() -> int:
                  f"{len(intro_bullets)} bullets before Section 2")
 
     # 4. Literature comparison table.
-    lit = TABLES / "table8_literature.csv"
+    lit = TABLES / "table1_literature.csv"
     if lit.exists():
         with lit.open(encoding="utf-8") as handle:
             rows = list(csv.DictReader(handle))
         header = set(rows[0]) if rows else set()
-        needed = {"Method", "Datasets"}
+        # Matched on the stem so that renaming a column heading between
+        # "Method" and "Methodology" does not read as a missing column.
+        has_method = any(c.lower().startswith("method") for c in header)
+        has_data = any("dataset" in c.lower() for c in header)
         has_results = any("result" in c.lower() for c in header)
         has_limits = any("limitation" in c.lower() for c in header)
         report.check(len(rows) >= MIN_STUDIES,
                      f"literature table covers {MIN_STUDIES}+ studies",
                      f"{len(rows)} studies")
-        report.check(needed <= header and has_results and has_limits,
+        report.check(has_method and has_data and has_results and has_limits,
                      "literature table states method, data, results, limits",
                      ", ".join(sorted(header)))
     else:
         report.check(False, f"literature table covers {MIN_STUDIES}+ studies",
-                     "table8_literature.csv missing")
+                     "table1_literature.csv missing")
 
     # 5. Numbering of equations, tables and figures.
     equations = [t for t in texts if re.search(r"\(\d+\)$", t)]
