@@ -85,9 +85,9 @@ def _reserve() -> None:
                 "efficiency", "descriptive", "closest", "published",
                 "significance"]:
         N.number("table", key)
-    for key in ["motivation", "architecture", "theory", "main", "pbse",
-                "qualitative", "interpretability", "efficiency", "ranks",
-                "cd"]:
+    for key in ["motivation", "architecture", "theory", "methodology", "main",
+                "pbse", "qualitative", "interpretability", "efficiency",
+                "ranks", "cd"]:
         N.number("figure", key)
 
 
@@ -423,14 +423,13 @@ def framework(document, f: dict) -> None:
          "same as being capacity-matched; Section 4.2 gives the parameter "
          "counts.")
     figure(document, FIGURES / "fig2_architecture.png",
-           f"Figure {fig('architecture')}. The FAMamba forward pass. Shaded "
-           f"blue marks the two new elements: the Learnable Spectral "
-           f"Decomposition of Section 3.4, and the seasonal "
-           f"branches, whose poles sit at their band's centre frequency so "
-           f"that memory length and passband are set by separate parameters. "
-           f"The trend branch (k = 0) keeps the real-pole parameterisation. "
-           f"Each branch runs one selective scan, linear in sequence length. "
-           f"The spectral term of the loss is used in training only.")
+           f"Figure {fig('architecture')}. The FAMamba forward pass of "
+           f"Section 3.1: a normalised window, one shared real FFT, a "
+           f"learned split into a trend component and two seasonal "
+           f"components, one selective branch per component, and a gated "
+           f"sum. The inset evaluates equation ({eq('mask')}) at "
+           f"illustrative centres, where the masks partition the frequency "
+           f"axis.")
 
     document.add_heading("3.2 Problem setting and notation", level=2)
     para(document,
@@ -745,21 +744,25 @@ def framework(document, f: dict) -> None:
 # --------------------------------------------------------------------------
 def experimental_setup(document, f: dict) -> None:
     document.add_heading("4. Experimental Setup", level=1)
+    figure(document, FIGURES / "fig4_methodology.png",
+           f"Figure {fig('methodology')}. The experimental methodology. (a) "
+           f"The benchmarks, chronological splits and training-only "
+           f"standardisation of Section 4.1. (b) The forward pass of Figure "
+           f"{fig('architecture')} in outline. (c) The objective, checkpoint "
+           f"rule and reported metrics of Sections 4.3 and 4.4.")
     document.add_heading("4.1 Datasets, preprocessing and splits", level=2)
     para(document,
          f"We use four public benchmarks, summarised in "
-         f"Table {tab('datasets')}. ETTh1 and ETTm1 record seven power-"
-         f"transformer variables at hourly and fifteen-minute resolution; "
-         f"Weather records twenty-one meteorological variables at ten-minute "
-         f"resolution; Electricity records hourly consumption for 321 clients. "
+         f"Table {tab('datasets')}. ETTh1 and ETTm1 record power-transformer "
+         f"variables at hourly and fifteen-minute resolution, Weather "
+         f"meteorological variables and Electricity client consumption. "
          f"Every shape quoted in the table was read from the files themselves "
          f"rather than from their documentation.")
     para(document,
-         "Splits follow the convention established by Informer "
-         "[@zhou2021informer]: the two ETT datasets are divided into twelve, "
-         "four and four months for training, validation and testing, and the "
-         "other two into 70, 10 and 20 per cent chronologically. "
-         "Standardisation statistics come from the training segment only, "
+         f"Splits follow the convention established by Informer "
+         f"[@zhou2021informer] and are given per dataset in "
+         f"Table {tab('datasets')}. "
+         f"Standardisation statistics come from the training segment only, "
          "avoiding the leakage that whole-series scaling would introduce. "
          "Validation and test windows begin one lookback early so that the "
          "first target of each split is predictable, again matching the "
@@ -975,7 +978,7 @@ def results(document, f: dict) -> None:
               f"{f['n_seeds_repeated']} seeds; values for "
               f"{f['single_seed_models']} come from a single run at seed 2021.",
               bold_min_column=True)
-    figure(document, FIGURES / "fig4_main_results.png",
+    figure(document, FIGURES / "fig5_main_results.png",
            f"Figure {fig('main')}. Test MSE against forecast horizon, one "
            f"panel per dataset: {f['fig_main_panels']}. FAMamba solid, "
            f"baselines dashed, in the colours used throughout.")
@@ -1025,7 +1028,7 @@ def results(document, f: dict) -> None:
          f"That measures the implemented layer, summed over its modes, and "
          f"it is the evidence we rely on for the layer as opposed to the "
          f"single mode of Proposition 1.")
-    figure(document, FIGURES / "fig5_pbse.png",
+    figure(document, FIGURES / "fig6_pbse.png",
            f"Figure {fig('pbse')}. Per-band spectral error, averaged over "
            f"horizons, one panel per dataset: "
            f"{f['fig_pbse_panels']}. The dotted line at one marks a forecast "
@@ -1038,7 +1041,7 @@ def results(document, f: dict) -> None:
               f"retention ratio, averaged over horizons and grouped by "
               f"dataset. Bands are fractions of the Nyquist frequency as "
               f"defined in Section 4.4.")
-    figure(document, FIGURES / "fig6_qualitative.png",
+    figure(document, FIGURES / "fig7_qualitative.png",
            f"Figure {fig('qualitative')}. Illustrative forecasts against "
            f"ground truth, on the ETTh1 test split at lookback 96 and horizon "
            f"96, seed {f['abl_seed']}, plotting the OT variable. Two windows "
@@ -1119,7 +1122,7 @@ def results(document, f: dict) -> None:
          f"the ablations of Section 5.3 finding little in it. The question "
          f"'which periodicities is the model using?' nonetheless has a direct "
          f"answer in the parameters rather than in a post-hoc attribution.")
-    figure(document, FIGURES / "fig7_interpretability.png",
+    figure(document, FIGURES / "fig8_interpretability.png",
            f"Figure {fig('interpretability')}. What the decomposition "
            f"learned. (a) Learned band centres (filled) against their "
            f"periodogram initialisation (hollow), one row per dataset, "
@@ -1165,7 +1168,7 @@ def results(document, f: dict) -> None:
               f"Table {tab('efficiency')}. Model size and wall-clock cost under "
               f"the shared protocol, measured at a lookback of 96 on "
               f"{f['device']}.")
-    figure(document, FIGURES / "fig8_efficiency.png",
+    figure(document, FIGURES / "fig9_efficiency.png",
            f"Figure {fig('efficiency')}. Cost against benefit. (a) Mean MSE "
            f"over all cells against trainable parameters, parameter axis "
            f"logarithmic, where down and left is better. (b) Inference "
@@ -1200,7 +1203,7 @@ def results(document, f: dict) -> None:
               f"difference columns are the two aggregation rules of "
               f"Section 5.1; positive favours FAMamba. Mean rank is over six "
               f"models, lower is better.")
-    figure(document, FIGURES / "fig9_ranks.png",
+    figure(document, FIGURES / "fig10_ranks.png",
            f"Figure {fig('ranks')}. Mean rank of each model over the "
            f"{f['cells_total']} dataset-horizon cells, lower is better. Bars "
            f"show the range of ranks attained.")
@@ -1544,7 +1547,7 @@ def appendices(document, f: dict) -> None:
               f"{f['n_cells_tested']} paired dataset-horizon cells. P-values "
               f"are two-sided and uncorrected; see the dependence and "
               f"resolution caveats above.")
-    figure(document, FIGURES / "fig10_cd.png",
+    figure(document, FIGURES / "fig11_cd.png",
            f"Figure {fig('cd')}. Nemenyi critical-difference diagram of mean "
            f"rank over the {f['n_cells_tested']} dataset-horizon cells, best "
            f"rank on the left, carrying the dependence and "

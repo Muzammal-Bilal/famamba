@@ -333,6 +333,31 @@ height were reduced to match.
 with range whiskers (Figure 9); the critical-difference diagram became
 Figure 10 in Appendix D.
 
+**Architecture figure redrawn, and a methodology figure added.** The
+architecture diagram was redrawn as a five-stage flow — normalised window and
+shared real FFT, the learnable spectral decomposition with an inset of the
+mask equation, the three band branches with their pole algebra, the gated
+fusion, and the head — and a second diagram was added at the head of Section
+4 summarising data preparation, the forward pass in outline, and training and
+evaluation. Both are matplotlib, in `analysis/diagrams.py`, kept apart from
+`make_figures.py` because they are drawn rather than measured. Every
+statement in them was checked against the code it describes before being
+drawn: `src/layers/lsd.py` for the decomposition and the shared transform,
+`src/layers/brs6.py` for the pole algebra and the decoupled step size,
+`src/models/famamba.py` for the gate and the head, `src/data/dataset.py` for
+the split boundaries and the training-only scaler, and `src/losses.py` for
+the objective. The mask inset is the softmax of the mask equation evaluated
+at illustrative centres rather than a sketch, so the partition property the
+text claims is true of what is plotted. The branch waveforms are schematic
+and the figure says so.
+
+The methodology figure's panel (b) is the architecture figure in outline, not
+a second copy of it: the waveforms, the mask inset and the pole algebra
+appear once. Adding a figure shifted everything after it, so Figures 4 to 10
+became 5 to 11 and their files were renamed to match. Image and caption now
+carry `keep_with_next`, after the new figure's caption landed on the page
+after its image.
+
 **Figure files renamed.** `fig3_architecture.png` and
 `fig2_frequency_response.png` printed as Figures 2 and 3 respectively after the
 reorganisation, so the filenames contradicted the captions. Renamed to
@@ -412,13 +437,16 @@ to be fully verified or submission-ready while they stand.
 
 1. **Word count definition, now close to the limit.** The assignment caps the
    manuscript at 10,000 words without saying what counts. The narrative text
-   — prose, display equations and the table and figure captions — is 9,988
-   words, which leaves only 12 words of headroom: the gap-synthesis paragraph
-   consumed what the limitations rewrite freed, and moving the figure panel
+   — prose, display equations and the table and figure captions — is 9,973
+   words, which leaves only 27 words of headroom. The gap-synthesis paragraph
+   consumed what the limitations rewrite freed; moving the figure panel
    descriptions into the captions moved words from the figures, which are not
-   counted, into text that is. Adding the
+   counted, into text that is; and the methodology figure added a caption.
+   Each was paid for by cutting duplication rather than substance, but the
+   margin is now thin enough that the next addition needs a matching cut.
+   Adding the
    table cells (2,121, which includes the Algorithm 1 listing), the
-   bibliography (768) and the headings (139) gives 13,016. The build and
+   bibliography (768) and the headings (139) gives 13,001. The build and
    `check_rubric` now print both figures with the breakdown so the judgement is
    visible rather than buried, and the check is applied to the narrative count.
    **An author should confirm which rule the venue applies.** If the inclusive

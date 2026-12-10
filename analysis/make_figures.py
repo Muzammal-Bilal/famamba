@@ -1,17 +1,20 @@
 """Generate every figure in the manuscript.
 
-All eight figures are drawn with matplotlib from the committed result files and
-the datasets. None is hand-drawn and none is produced by a generative model,
-which the assignment requires explicitly.
+All eleven figures are drawn with matplotlib from the committed result files
+and the datasets. None is hand-drawn and none is produced by a generative
+model, which the assignment requires explicitly.
 
-  Figure 1  motivation: where the energy is, and what a low-pass model loses
-  Figure 2  the spectral argument          (analysis/theory.py)
-  Figure 3  architecture and workflow
-  Figure 4  accuracy against horizon
-  Figure 5  per-band spectral error
-  Figure 6  qualitative forecasts
-  Figure 7  what the decomposition learned
-  Figure 8  efficiency, scaling and the critical-difference diagram
+  Figure 1   motivation: where the energy is, and what a low-pass model loses
+  Figure 2   the model architecture               (analysis/diagrams.py)
+  Figure 3   the spectral argument                (analysis/theory.py)
+  Figure 4   the experimental methodology         (analysis/diagrams.py)
+  Figure 5   accuracy against horizon
+  Figure 6   per-band spectral error
+  Figure 7   qualitative forecasts
+  Figure 8   what the decomposition learned
+  Figure 9   efficiency and scaling
+  Figure 10  mean rank
+  Figure 11  the critical-difference diagram
 
 Figures whose inputs are missing are skipped with a message rather than drawn
 from placeholder numbers.
@@ -26,6 +29,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from . import diagrams
 from . import stats as stats_module
 from . import style
 from .aggregate import (BAND_NAMES, DATASET_LABELS, DATASET_ORDER, FIG_DIR,
@@ -130,102 +134,11 @@ def figure1_motivation() -> str | None:
     return style.save(fig, FIG_DIR / "fig1_motivation.png")
 
 
-# --------------------------------------------------------------------------
-# Figure 3: architecture
-# --------------------------------------------------------------------------
-def figure3_architecture() -> str:
-    """The methodology diagram: data flow from raw window to forecast."""
-    import matplotlib.pyplot as plt
-    from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
-
-    style.apply()
-    # Three stacked stages rather than one 13-inch strip. The page is 6.6 in
-    # wide whatever the diagram wants, and a strip that wide arrives at half
-    # scale with 4 pt labels.
-    # The y limit stops just above the top row of boxes and the height is set
-    # to match, so the units stay square and no band of white space is left
-    # where the in-figure title used to be.
-    fig, ax = plt.subplots(figsize=(style.PAGE_WIDTH, 5.7))
-    ax.set_xlim(0, 100)
-    ax.set_ylim(0, 86)
-    ax.axis("off")
-    ax.grid(False)
-
-    def box(x, y, w, h, text, face, edge="#333333", size=8, weight="normal"):
-        ax.add_patch(FancyBboxPatch(
-            (x, y), w, h, boxstyle="round,pad=0.6,rounding_size=1.4",
-            facecolor=face, edgecolor=edge, linewidth=1.0))
-        ax.text(x + w / 2, y + h / 2, text, ha="center", va="center",
-                fontsize=size, weight=weight, linespacing=1.45)
-        return (x, y, w, h)
-
-    def arrow(start, end, style_="-|>", colour="#444444", rad=0.0, lw=1.1):
-        ax.add_patch(FancyArrowPatch(
-            start, end, arrowstyle=style_, mutation_scale=11, lw=lw,
-            color=colour, connectionstyle=f"arc3,rad={rad}",
-            shrinkA=1, shrinkB=1))
-
-    pale, band, ours, head = "#eef3f8", "#dceaf5", "#cfe0ef", "#f3e6e6"
-
-    # The diagram carries the components and the flow and nothing else; what
-    # each stage means, and which parts are new, is in the caption, where it
-    # can be read at full size.
-
-    # --- input and normalisation ---
-    box(10, 73, 33, 11,
-        "Input window\n" r"$X \in \mathbb{R}^{L \times V}$", pale)
-    box(53, 73, 28, 11, "RevIN\nnormalise", pale)
-    arrow((43, 78.5), (53, 78.5))
-
-    # --- decomposition ---
-    box(30, 55, 40, 14,
-        "Learnable Spectral Decomposition\n"
-        r"$M_k = \mathrm{softmax}_k\!\left(\frac{-(f-c_k)^2}{2s_k^2}\right)$",
-        band, size=7.8)
-    arrow((67, 73), (57, 69), rad=-0.22)
-
-    # --- the band branches, side by side under the decomposition ---
-    branch_x = [1, 35, 69]
-    labels = [
-        ("Trend branch  ($k=0$)", r"real poles,  $\lambda = -\alpha$"),
-        ("Seasonal branch  $k=1$",
-         r"BR-S6:  $\bar\lambda = e^{-\Delta_t\alpha}e^{j\omega_1}$"),
-        ("Seasonal branch  $k=2$",
-         r"BR-S6:  $\bar\lambda = e^{-\Delta_t\alpha}e^{j\omega_2}$"),
-    ]
-    for index, (x, (title, body)) in enumerate(zip(branch_x, labels)):
-        face = head if index == 0 else ours
-        box(x, 33, 30, 15, f"{title}\n{body}", face, size=7.6)
-        arrow((50, 55), (x + 15, 48), rad=0.18 * (1 if x < 35 else -1) if x != 35 else 0)
-
-    # --- fusion, head, denormalisation ---
-    box(2, 14, 29, 12, "Band fusion\ngated sum", band, size=7.8)
-    # The two right-hand branches bow *under* the row on their way to fusion;
-    # curving them the other way routes them straight through the k=1 box.
-    for (x, target, rad) in [(branch_x[0], 10, 0.0), (branch_x[1], 17, -0.10),
-                             (branch_x[2], 24, -0.14)]:
-        arrow((x + 15, 33), (target, 26), rad=rad)
-
-    box(36, 14, 24, 12, "Linear head\n" r"$\to H$ steps", pale)
-    arrow((31, 20), (36, 20))
-    box(65, 14, 29, 12, "RevIN\ndenormalise  " r"$\hat Y$", pale)
-    arrow((60, 20), (65, 20))
-
-    # --- the loss, shown as a separate path so it is clearly training-only ---
-    box(28, 1, 46, 10,
-        "Loss  " r"$\mathcal{L} = \mathrm{MSE} + \lambda\,\mathcal{L}_{\mathrm{spec}}$",
-        "#f7f2e7", size=7.8)
-    arrow((79, 14), (74, 8), colour="#8a7a55", rad=0.25)
-    ax.text(88, 9, "training\nonly", fontsize=7.2, color="#8a7a55",
-            ha="center", style="italic")
-
-    return style.save(fig, FIG_DIR / "fig2_architecture.png")
-
 
 # --------------------------------------------------------------------------
 # Figure 4: accuracy against horizon
 # --------------------------------------------------------------------------
-def figure4_main(agg: pd.DataFrame) -> str | None:
+def figure5_main(agg: pd.DataFrame) -> str | None:
     import matplotlib.pyplot as plt
 
     if agg.empty:
@@ -265,13 +178,13 @@ def figure4_main(agg: pd.DataFrame) -> str | None:
     fig.legend(handles, labels, loc="lower center", ncol=3,
                bbox_to_anchor=(0.5, -0.02))
     fig.tight_layout(rect=(0, 0.08, 1, 1))
-    return style.save(fig, FIG_DIR / "fig4_main_results.png")
+    return style.save(fig, FIG_DIR / "fig5_main_results.png")
 
 
 # --------------------------------------------------------------------------
 # Figure 5: per-band spectral error
 # --------------------------------------------------------------------------
-def figure5_pbse(agg: pd.DataFrame) -> str | None:
+def figure6_pbse(agg: pd.DataFrame) -> str | None:
     """Where in the spectrum each model's error lives."""
     import matplotlib.pyplot as plt
 
@@ -342,13 +255,13 @@ def figure5_pbse(agg: pd.DataFrame) -> str | None:
         fig.legend(handles, labels, loc="lower center", ncol=3,
                    bbox_to_anchor=(0.5, -0.02))
         fig.tight_layout(rect=(0, 0.09, 1, 1))
-    return style.save(fig, FIG_DIR / "fig5_pbse.png")
+    return style.save(fig, FIG_DIR / "fig6_pbse.png")
 
 
 # --------------------------------------------------------------------------
 # Figure 6: qualitative forecasts
 # --------------------------------------------------------------------------
-def figure6_qualitative() -> str | None:
+def figure7_qualitative() -> str | None:
     """Ground truth against predictions, for the models that saved them."""
     import matplotlib.pyplot as plt
 
@@ -402,7 +315,7 @@ def figure6_qualitative() -> str | None:
     fig.legend(handles, labels, loc="lower center", ncol=3,
                bbox_to_anchor=(0.5, -0.02))
     fig.tight_layout(rect=(0, 0.10, 1, 1))
-    return style.save(fig, FIG_DIR / "fig6_qualitative.png")
+    return style.save(fig, FIG_DIR / "fig7_qualitative.png")
 
 
 # --------------------------------------------------------------------------
@@ -427,7 +340,7 @@ def _initial_centres(record: dict) -> list[float]:
     return [] if centres is None else [float(c) for c in centres]
 
 
-def figure7_interpretability() -> str | None:
+def figure8_interpretability() -> str | None:
     """Learned band centres and pole placement, read back from the run records."""
     import matplotlib.pyplot as plt
 
@@ -537,7 +450,7 @@ def figure7_interpretability() -> str | None:
     style.tidy(ax)
 
     fig.tight_layout()
-    return style.save(fig, FIG_DIR / "fig7_interpretability.png")
+    return style.save(fig, FIG_DIR / "fig8_interpretability.png")
 
 
 # --------------------------------------------------------------------------
@@ -583,7 +496,7 @@ def _critical_difference(ax, mean_ranks: dict, cd: float) -> None:
     ax.text(low + 0.1 + cd / 2, 1.72, f"CD = {cd:.2f}", ha="center", fontsize=8)
 
 
-def figure8_efficiency(agg: pd.DataFrame) -> str | None:
+def figure9_efficiency(agg: pd.DataFrame) -> str | None:
     import matplotlib.pyplot as plt
     import matplotlib.ticker as mticker
 
@@ -664,10 +577,10 @@ def figure8_efficiency(agg: pd.DataFrame) -> str | None:
     style.tidy(ax)
 
     fig.tight_layout()
-    return style.save(fig, FIG_DIR / "fig8_efficiency.png")
+    return style.save(fig, FIG_DIR / "fig9_efficiency.png")
 
 
-def figure9_ranks(agg: pd.DataFrame) -> str | None:
+def figure10_ranks(agg: pd.DataFrame) -> str | None:
     """Mean rank per model, with the range of ranks each one attained.
 
     Purely descriptive: it counts where each model placed in each cell and
@@ -712,10 +625,10 @@ def figure9_ranks(agg: pd.DataFrame) -> str | None:
                   f"(1 is best)")
     style.tidy(ax)
     fig.tight_layout()
-    return style.save(fig, FIG_DIR / "fig9_ranks.png")
+    return style.save(fig, FIG_DIR / "fig10_ranks.png")
 
 
-def figure10_cd(agg: pd.DataFrame) -> str | None:
+def figure11_cd(agg: pd.DataFrame) -> str | None:
     """The critical-difference diagram, on its own in the appendix.
 
     Separated from the efficiency panels because it reports an inferential
@@ -734,7 +647,7 @@ def figure10_cd(agg: pd.DataFrame) -> str | None:
     _critical_difference(ax, friedman["mean_ranks"],
                          friedman["critical_difference"])
     fig.tight_layout()
-    return style.save(fig, FIG_DIR / "fig10_cd.png")
+    return style.save(fig, FIG_DIR / "fig11_cd.png")
 
 
 def main() -> None:
@@ -745,14 +658,15 @@ def main() -> None:
     produced, skipped = [], []
     builders = [
         ("fig1 motivation", lambda: figure1_motivation()),
-        ("fig3 architecture", lambda: figure3_architecture()),
-        ("fig4 main results", lambda: figure4_main(agg)),
-        ("fig5 pbse", lambda: figure5_pbse(agg)),
-        ("fig6 qualitative", lambda: figure6_qualitative()),
-        ("fig7 interpretability", lambda: figure7_interpretability()),
-        ("fig8 efficiency", lambda: figure8_efficiency(agg)),
-        ("fig9 ranks", lambda: figure9_ranks(agg)),
-        ("fig10 cd", lambda: figure10_cd(agg)),
+        ("fig2 architecture", lambda: diagrams.architecture()),
+        ("fig4 methodology", lambda: diagrams.methodology()),
+        ("fig5 main results", lambda: figure5_main(agg)),
+        ("fig6 pbse", lambda: figure6_pbse(agg)),
+        ("fig7 qualitative", lambda: figure7_qualitative()),
+        ("fig8 interpretability", lambda: figure8_interpretability()),
+        ("fig9 efficiency", lambda: figure9_efficiency(agg)),
+        ("fig10 ranks", lambda: figure10_ranks(agg)),
+        ("fig11 cd", lambda: figure11_cd(agg)),
     ]
     for label, builder in builders:
         result = builder()
@@ -766,4 +680,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

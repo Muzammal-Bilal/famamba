@@ -608,6 +608,10 @@ def figure(document, path: Path, caption_text: str, width_inches: float = 6.4):
     paragraph.add_run().add_picture(str(path), width=Inches(width_inches))
     paragraph.paragraph_format.space_before = Pt(8)
     paragraph.paragraph_format.space_after = Pt(2)
+    # A page break between an image and the caption that names it leaves the
+    # reader with an unlabelled figure, so the two travel together even when
+    # that pushes both onto the next page.
+    paragraph.paragraph_format.keep_with_next = True
     caption(document, caption_text)
     return paragraph
 
