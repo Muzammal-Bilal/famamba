@@ -747,9 +747,10 @@ def experimental_setup(document, f: dict) -> None:
     figure(document, FIGURES / "fig4_methodology.png",
            f"Figure {fig('methodology')}. The experimental methodology. (a) "
            f"The benchmarks, chronological splits and training-only "
-           f"standardisation of Section 4.1. (b) The forward pass of Figure "
-           f"{fig('architecture')} in outline. (c) The objective, checkpoint "
-           f"rule and reported metrics of Sections 4.3 and 4.4.")
+           f"standardisation of Section 4.1. (b) The forward pass, repeated "
+           f"from Figure {fig('architecture')} so that the method reads end "
+           f"to end. (c) The objective, checkpoint rule and reported metrics "
+           f"of Sections 4.3 and 4.4.")
     document.add_heading("4.1 Datasets, preprocessing and splits", level=2)
     para(document,
          f"We use four public benchmarks, summarised in "

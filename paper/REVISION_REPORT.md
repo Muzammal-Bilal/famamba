@@ -351,9 +351,13 @@ at illustrative centres rather than a sketch, so the partition property the
 text claims is true of what is plotted. The branch waveforms are schematic
 and the figure says so.
 
-The methodology figure's panel (b) is the architecture figure in outline, not
-a second copy of it: the waveforms, the mask inset and the pole algebra
-appear once. Adding a figure shifted everything after it, so Figures 4 to 10
+The methodology figure's panel (b) repeats the architecture figure rather
+than summarising it. That prints one drawing twice, which is normally worth
+avoiding, but the methodology figure is meant to be read on its own as the
+method end to end, and a panel that only named the stages broke that
+reading. **An author who would rather not repeat a figure should drop the
+standalone architecture figure and keep only this one**, which would also
+return a page and about forty words. Adding a figure shifted everything after it, so Figures 4 to 10
 became 5 to 11 and their files were renamed to match. Image and caption now
 carry `keep_with_next`, after the new figure's caption landed on the page
 after its image.

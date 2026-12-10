@@ -158,68 +158,63 @@ def _mask_inset(ax, x, y, w, h):
 
 
 # --------------------------------------------------------------------------
-# The forward pass, shared by both diagrams.
+# The forward pass, drawn once and used by both diagrams.
 # --------------------------------------------------------------------------
-def _forward_pass(ax, top: float, compact: bool = False) -> float:
-    """Draw the forward pass downwards from ``top``; return the bottom edge.
+#: Height of each stage and of the gap above it, in axis units. Kept here
+#: rather than inline so that the methodology diagram, which has to reserve
+#: room for the whole pass before drawing anything, can add them up instead
+#: of carrying a copy of the number that silently goes stale.
+_STAGES = [("row", 0.0, 9.0), ("lsd", 3.2, 13.0), ("branch", 4.2, 15.0),
+           ("fusion", 3.4, 7.0), ("head", 3.2, 9.0)]
+_HEIGHT = {name: height for name, _, height in _STAGES}
+_GAP = {name: gap for name, gap, _ in _STAGES}
+FORWARD_HEIGHT = sum(gap + height for _, gap, height in _STAGES)
 
-    ``compact`` drops the waveforms, the mask inset and the pole algebra,
-    leaving the sequence of stages. The methodology diagram uses it so that
-    it summarises the architecture figure instead of reprinting it.
-    """
+
+def _forward_pass(ax, top: float) -> float:
+    """Draw the forward pass downwards from ``top``; return the bottom edge."""
     left, right = 1.0, 99.0
     width = right - left
+    centres = [left + width * frac for frac in (0.18, 0.5, 0.82)]
 
     # --- input, normalisation, transform ---
-    row_h = 6.5 if compact else 9.0
+    row_h = _HEIGHT["row"]
     y = top - row_h
     _box(ax, left, y, width, row_h)
-    centres = [left + width * frac for frac in (0.18, 0.5, 0.82)]
-    if compact:
-        for cx, label in zip(centres, ["96-step input window", "RevIN normalise",
-                                       "Shared real FFT"]):
-            _text(ax, cx, y + row_h / 2, label, weight="bold")
-        _link(ax, centres, y + row_h / 2)
-    else:
-        _text(ax, centres[0], y + row_h - 2.6, "96-step input window", weight="bold")
-        _wave(ax, centres[0] - 11, y + 0.9, 22, 4.4, "input", INK)
-        for cx, head, sub in [(centres[1], "RevIN", "Normalise each window."),
-                              (centres[2], "Shared real FFT",
-                               "One spectrum per window.")]:
-            _text(ax, cx, y + row_h - 2.6, head, weight="bold")
-            _text(ax, cx, y + row_h - 5.8, sub, colour=MUTED)
-        _link(ax, centres, y + row_h - 2.6)
+    _text(ax, centres[0], y + row_h - 2.6, "96-step input window", weight="bold")
+    _wave(ax, centres[0] - 11, y + 0.9, 22, 4.4, "input", INK)
+    for cx, head, sub in [(centres[1], "RevIN", "Normalise each window."),
+                          (centres[2], "Shared real FFT",
+                           "Compute the spectrum once.")]:
+        _text(ax, cx, y + row_h - 2.6, head, weight="bold")
+        _text(ax, cx, y + row_h - 5.8, sub, colour=MUTED)
+    _link(ax, centres, y + row_h - 2.6)
 
     # --- the decomposition ---
-    gap = 3.2
-    lsd_h = 7.0 if compact else 13.0
-    _arrow(ax, (50, y), (50, y - gap))
-    y -= gap + lsd_h
+    lsd_h = _HEIGHT["lsd"]
+    _arrow(ax, (50, y), (50, y - _GAP["lsd"]))
+    y -= _GAP["lsd"] + lsd_h
     _box(ax, left, y, width, lsd_h, face="#ffffff", edge=PANEL_EDGE)
-    if compact:
-        _text(ax, 50, y + lsd_h / 2,
-              "Learnable spectral decomposition into a trend band and two "
-              "seasonal bands", weight="bold")
-    else:
-        _mask_inset(ax, left + 3.5, y + 2.4, 27, lsd_h - 4.6)
-        ax.plot([35.5, 35.5], [y + 1.8, y + lsd_h - 1.8], color=RULE, lw=0.7)
-        _text(ax, 39, y + lsd_h - 2.4, "Learnable spectral decomposition",
-              weight="bold", ha="left")
-        for index, line in enumerate([
-                "Three softmax masks sum to one at every frequency bin.",
-                "An inverse real FFT returns each component to the time domain.",
-                "Each seasonal band's centre anchors its branch's pole angles."]):
-            _text(ax, 39, y + lsd_h - 5.6 - index * 2.7, line, colour=MUTED,
-                  ha="left")
+    _mask_inset(ax, left + 3.5, y + 2.4, 27, lsd_h - 4.6)
+    ax.plot([35.5, 35.5], [y + 1.8, y + lsd_h - 1.8], color=RULE, lw=0.7)
+    _text(ax, 39, y + lsd_h - 2.4, "Learnable spectral decomposition",
+          weight="bold", ha="left")
+    for index, line in enumerate([
+            "Three softmax masks sum to one at every frequency bin.",
+            "An inverse real FFT returns each component to the time domain.",
+            "Each seasonal band's centre anchors its branch's pole angles."]):
+        _text(ax, 39, y + lsd_h - 5.6 - index * 2.7, line, colour=MUTED,
+              ha="left")
 
     # --- the three branches ---
-    branch_h = 6.0 if compact else 15.0
+    branch_h = _HEIGHT["branch"]
     bw = (width - 2 * 2.0) / 3.0
     xs = [left + i * (bw + 2.0) for i in range(3)]
-    for cx, x0 in zip([x + bw / 2 for x in xs], xs):
-        _arrow(ax, (50, y), (cx, y - 4.2), rad=0.0 if abs(cx - 50) < 1 else
-               (0.13 if cx < 50 else -0.13))
-    y -= 4.2 + branch_h
+    for x0 in xs:
+        cx = x0 + bw / 2
+        _arrow(ax, (50, y), (cx, y - _GAP["branch"]),
+               rad=0.0 if abs(cx - 50) < 1 else (0.13 if cx < 50 else -0.13))
+    y -= _GAP["branch"] + branch_h
 
     titles = ["Trend branch", "Seasonal branch 1", "Seasonal branch 2"]
     kinds = ["trend", "seasonal_1", "seasonal_2"]
@@ -232,65 +227,48 @@ def _forward_pass(ax, top: float, compact: bool = False) -> float:
         _box(ax, x0, y, bw, branch_h, face=BRANCH_FILL[index],
              edge=BRANCH_INK[index], lw=1.0)
         cx = x0 + bw / 2
-        if compact:
-            _text(ax, cx, y + branch_h / 2 + 1.3, titles[index], weight="bold",
-                  colour=BRANCH_INK[index], size=BODY)
-            _text(ax, cx, y + branch_h / 2 - 1.6, scans[index], colour=MUTED,
-                  size=SMALL)
-        else:
-            _text(ax, cx, y + branch_h - 2.1, titles[index], weight="bold",
-                  colour=BRANCH_INK[index], size=TITLE)
-            _wave(ax, x0 + 3.0, y + 6.2, bw - 6.0, 5.4, kinds[index],
-                  BRANCH_INK[index])
-            _text(ax, cx, y + 4.4, scans[index], colour=MUTED)
-            _text(ax, cx, y + 1.9, poles[index], size=BODY + 0.4)
+        _text(ax, cx, y + branch_h - 2.1, titles[index], weight="bold",
+              colour=BRANCH_INK[index], size=TITLE)
+        _wave(ax, x0 + 3.0, y + 6.2, bw - 6.0, 5.4, kinds[index],
+              BRANCH_INK[index])
+        _text(ax, cx, y + 4.4, scans[index], colour=MUTED)
+        _text(ax, cx, y + 1.9, poles[index], size=BODY + 0.4)
 
     # --- fusion ---
-    fuse_h = 5.5 if compact else 7.0
-    for x0 in xs:
+    fuse_h = _HEIGHT["fusion"]
+    for index, x0 in enumerate(xs):
         cx = x0 + bw / 2
-        _arrow(ax, (cx, y), (cx, y - 3.4), colour=BRANCH_INK[xs.index(x0)])
-    y -= 3.4 + fuse_h
+        _arrow(ax, (cx, y), (cx, y - _GAP["fusion"]), colour=BRANCH_INK[index])
+    y -= _GAP["fusion"] + fuse_h
     _box(ax, left, y, width, fuse_h, face=NAVY, edge=NAVY)
-    if compact:
-        _text(ax, 50, y + fuse_h / 2,
-              r"Gated fusion:  $z = g_0 z_0 + g_1 z_1 + g_2 z_2$",
-              colour="white", weight="bold")
-    else:
-        _text(ax, left + 10.5, y + fuse_h / 2, "Gated fusion", colour="white",
-              weight="bold", size=TITLE)
-        _text(ax, left + 37, y + fuse_h / 2,
-              r"$z = g_0 z_0 + g_1 z_1 + g_2 z_2$", colour="white",
-              size=BODY + 0.6)
-        ax.plot([55, 55], [y + 1.4, y + fuse_h - 1.4], color="#4d7391", lw=0.7)
-        _text(ax, 58, y + fuse_h / 2,
-              "A softmax over a learned per-band weight and a\n"
-              "summary of the window sets the three gates.",
-              colour="#cddbe5", ha="left")
+    _text(ax, left + 10.5, y + fuse_h / 2, "Gated fusion", colour="white",
+          weight="bold", size=TITLE)
+    _text(ax, left + 37, y + fuse_h / 2,
+          r"$z = g_0 z_0 + g_1 z_1 + g_2 z_2$", colour="white", size=BODY + 0.6)
+    ax.plot([55, 55], [y + 1.4, y + fuse_h - 1.4], color="#4d7391", lw=0.7)
+    _text(ax, 58, y + fuse_h / 2,
+          "A softmax gate weights the three branch\n"
+          "outputs for each input window.", colour="#cddbe5", ha="left")
 
     # --- head ---
-    head_h = 6.5 if compact else 9.0
-    _arrow(ax, (50, y), (50, y - 3.2))
-    y -= 3.2 + head_h
+    head_h = _HEIGHT["head"]
+    _arrow(ax, (50, y), (50, y - _GAP["head"]))
+    y -= _GAP["head"] + head_h
     _box(ax, left, y, width, head_h)
     heads = [("Linear head", "Project to H future steps."),
              ("Inverse RevIN", "Restore the window's scale."),
              ("Forecast horizon", "H = 96, 192, 336 or 720 steps")]
     for cx, (head, sub) in zip(centres, heads):
-        if compact:
-            _text(ax, cx, y + head_h / 2, head, weight="bold")
-        else:
-            _text(ax, cx, y + head_h - 2.6, head, weight="bold")
-            _text(ax, cx, y + head_h - 5.8, sub, colour=MUTED)
-    _link(ax, centres, y + head_h / 2 if compact else y + head_h - 2.6)
+        _text(ax, cx, y + head_h - 2.6, head, weight="bold")
+        _text(ax, cx, y + head_h - 5.8, sub, colour=MUTED)
+    _link(ax, centres, y + head_h - 2.6)
     return y
-
 
 # --------------------------------------------------------------------------
 def architecture() -> str:
     """Figure 2: the FAMamba forward pass in detail."""
     fig, ax = _canvas(70.0, bottom=-5.0)
-    _forward_pass(ax, top=70.0, compact=False)
+    _forward_pass(ax, top=70.0)
     _text(ax, 50, -3.0,
           "Schematic waveforms. In each seasonal branch the step size sets the "
           "decay, not the pole angle.", colour=MUTED, size=SMALL)
@@ -299,8 +277,18 @@ def architecture() -> str:
 
 # --------------------------------------------------------------------------
 def methodology() -> str:
-    """Figure 4: data preparation, the forward pass in outline, and evaluation."""
-    fig, ax = _canvas(84.0, bottom=-5.0)
+    """Figure 4: data preparation, the forward pass, and training and evaluation.
+
+    Panel (b) is the whole forward pass, the same drawing as the architecture
+    figure. That repeats a figure, which is normally worth avoiding, but this
+    one is meant to be read on its own as the method end to end, and a panel
+    that only named the stages broke that reading.
+    """
+    # Laid out downwards from the top, so the heights below have to add up to
+    # the canvas: 2.5 pad, rule, 3.5, triple 11, 4.0, rule, 3.5, forward pass
+    # FORWARD_HEIGHT, 4.0, rule, 3.5, triple 11, 3.6 footer, 2.5 pad.
+    top = 2.5 + 3.5 + 11 + 4.0 + 3.5 + FORWARD_HEIGHT + 4.0 + 3.5 + 11 + 3.6 + 2.5
+    fig, ax = _canvas(top, bottom=0.0)
 
     def rule(y, letter, label, note=None):
         # Lower case in parentheses, as every other multi-panel figure in the
@@ -328,19 +316,16 @@ def methodology() -> str:
         return y
 
     # --- A. data preparation ---
-    rule(81.5, "a", "Data preparation", "Train / validation / test")
-    bottom = triple(78.0, 11.0, [
+    rule(top - 2.5, "a", "Data preparation", "Train / validation / test")
+    bottom = triple(top - 6.0, 11.0, [
         ("Four benchmarks", "ETTh1, ETTm1, Weather\nand Electricity"),
         ("Chronological splits", "ETT: 12 / 4 / 4 months\nOthers: 70 / 10 / 20 %"),
         ("Standardisation", "Fit the scaler on training data.\nApply it to all three splits."),
     ])
 
-    # --- B. the forward pass, in outline ---
-    # No figure number inside the image: the caption carries the pointer to
-    # the architecture figure, so renumbering cannot silently falsify a label
-    # that is baked into a PNG.
-    rule(bottom - 4.0, "b", "FAMamba forward pass", "In outline")
-    bottom = _forward_pass(ax, top=bottom - 7.5, compact=True)
+    # --- B. the forward pass ---
+    rule(bottom - 4.0, "b", "FAMamba forward pass", "All curves are schematic.")
+    bottom = _forward_pass(ax, top=bottom - 7.5)
 
     # --- C. training and evaluation ---
     rule(bottom - 4.0, "c", "Training and evaluation")
