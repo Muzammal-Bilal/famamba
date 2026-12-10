@@ -189,11 +189,12 @@ def introduction(document, f: dict) -> None:
          "selection mechanism modulates memory.")
     figure(document, FIGURES / "fig1_motivation.png",
            f"Figure {fig('motivation')}. Why pole placement matters for these "
-           f"datasets. (a) Welch spectra of the four training splits. (b) "
-           f"Share of total energy per evaluation band. (c) Magnitude "
-           f"response of a real one-pole filter whose memory equals the "
-           f"96-step lookback, annotated with its attenuation at each "
-           f"dataset's daily cycle.")
+           f"datasets. (a) Welch spectra of the four training splits, "
+           f"normalised to unit area, with dotted lines at the daily and "
+           f"weekly periods. (b) Share of total energy per evaluation band, "
+           f"on a logarithmic axis. (c) Magnitude response of a real "
+           f"one-pole filter whose memory equals the 96-step lookback, "
+           f"annotated with its attenuation at each dataset's daily cycle.")
     para(document, "The contributions of this paper are as follows.")
     bullet(document,
            "**A spectral account of the selective state-space bottleneck.** "
@@ -424,8 +425,7 @@ def framework(document, f: dict) -> None:
     figure(document, FIGURES / "fig2_architecture.png",
            f"Figure {fig('architecture')}. The FAMamba forward pass. Shaded "
            f"blue marks the two new elements: the Learnable Spectral "
-           f"Decomposition, which is a softmax partition of unity over rFFT "
-           f"bins with learned centres c_k and widths s_k, and the seasonal "
+           f"Decomposition of Section 3.4, and the seasonal "
            f"branches, whose poles sit at their band's centre frequency so "
            f"that memory length and passband are set by separate parameters. "
            f"The trend branch (k = 0) keeps the real-pole parameterisation. "
@@ -550,12 +550,13 @@ def framework(document, f: dict) -> None:
          f"(Figure {fig('theory')}d). Both forms are implemented, and the "
          f"comparison between them is one of the ablations in Section 5.3.")
     figure(document, FIGURES / "fig3_frequency_response.png",
-           f"Figure {fig('theory')}. The spectral argument. (a) A real pole is "
-           f"always low-pass, and longer memory attenuates the daily cycle "
-           f"further. (b) A complex pole keeps its peak at the band; longer "
-           f"memory only sharpens it. (c) Cutoff against memory for a real "
-           f"pole. (d) Resonance placement against Δ under the entangled and "
-           f"decoupled discretizations.")
+           f"Figure {fig('theory')}. The spectral argument, at three memory "
+           f"lengths τ. (a) A real pole is always low-pass, and longer memory "
+           f"attenuates the daily cycle further. (b) A complex pole keeps its "
+           f"peak at the band; longer memory only sharpens it. (c) Passband "
+           f"edge against memory, for both. (d) Resonance placement against "
+           f"Δ under the entangled and decoupled discretizations, with the "
+           f"intended band dotted.")
 
     document.add_heading("3.4 Learnable Spectral Decomposition", level=2)
     para(document,
@@ -976,8 +977,8 @@ def results(document, f: dict) -> None:
               bold_min_column=True)
     figure(document, FIGURES / "fig4_main_results.png",
            f"Figure {fig('main')}. Test MSE against forecast horizon, one "
-           f"panel per dataset. FAMamba is drawn with a solid line and the "
-           f"baselines dashed, in the colours used throughout the paper.")
+           f"panel per dataset: {f['fig_main_panels']}. FAMamba solid, "
+           f"baselines dashed, in the colours used throughout.")
 
     document.add_heading("5.2 Spectral diagnostics", level=2)
     para(document,
@@ -1025,11 +1026,13 @@ def results(document, f: dict) -> None:
          f"it is the evidence we rely on for the layer as opposed to the "
          f"single mode of Proposition 1.")
     figure(document, FIGURES / "fig5_pbse.png",
-           f"Figure {fig('pbse')}. Per-band spectral error by dataset and "
-           f"band, averaged over horizons. The dotted line at one marks a "
-           f"forecast no better than predicting zero in that band. The final "
-           f"panel shows high-band retention, where one is the energy the "
-           f"signal itself holds and below one means the forecast holds less.")
+           f"Figure {fig('pbse')}. Per-band spectral error, averaged over "
+           f"horizons, one panel per dataset: "
+           f"{f['fig_pbse_panels']}. The dotted line at one marks a forecast "
+           f"no better than predicting zero in that band. Panel "
+           f"{f['fig_pbse_last_panel']} shows high-band retention averaged "
+           f"over datasets, where one is the energy the signal itself holds "
+           f"and below one means the forecast holds less.")
     csv_table(document, TABLES / "table4_pbse.csv",
               f"Table {tab('pbse')}. Per-band spectral error and high-frequency "
               f"retention ratio, averaged over horizons and grouped by "
@@ -1039,13 +1042,11 @@ def results(document, f: dict) -> None:
            f"Figure {fig('qualitative')}. Illustrative forecasts against "
            f"ground truth, on the ETTh1 test split at lookback 96 and horizon "
            f"96, seed {f['abl_seed']}, plotting the OT variable. Two windows "
-           f"are drawn, both chosen by a stated rule rather than sampled: (a) "
-           f"the window at the median of total absolute step-to-step change "
-           f"in the ground truth, and (b) the window at the maximum, where a "
-           f"low-pass model is expected to fail most visibly. They are "
-           f"illustrative of those two rules and are not representative of "
-           f"the split. Autoformer saved no predictions for this cell and is "
-           f"absent.")
+           f"are drawn, chosen by rule rather than sampled and so "
+           f"illustrative of those rules rather than representative of the "
+           f"split: {f['fig_qualitative_windows']}, where a low-pass model "
+           f"is expected to fail most visibly. Autoformer saved no "
+           f"predictions for this cell and is absent.")
 
     document.add_heading("5.3 Ablations", level=2)
     para(document,
@@ -1119,10 +1120,13 @@ def results(document, f: dict) -> None:
          f"'which periodicities is the model using?' nonetheless has a direct "
          f"answer in the parameters rather than in a post-hoc attribution.")
     figure(document, FIGURES / "fig7_interpretability.png",
-           f"Figure {fig('interpretability')}. (a) Learned band centres (filled) "
-           f"against their periodogram initialisation (hollow). (b) Learned band "
-           f"widths. (c) Pole positions on the complex plane, all strictly "
-           f"inside the unit disc.")
+           f"Figure {fig('interpretability')}. What the decomposition "
+           f"learned. (a) Learned band centres (filled) against their "
+           f"periodogram initialisation (hollow), one row per dataset, "
+           f"dotted lines at its known periods. (b) Learned band widths by "
+           f"dataset, coloured by band. (c) Pole positions on the complex "
+           f"plane for {f['band_poles_dataset']}, all strictly inside the "
+           f"unit disc.")
 
     document.add_heading("5.5 Efficiency", level=2)
     para(document,
@@ -1162,9 +1166,11 @@ def results(document, f: dict) -> None:
               f"the shared protocol, measured at a lookback of 96 on "
               f"{f['device']}.")
     figure(document, FIGURES / "fig8_efficiency.png",
-           f"Figure {fig('efficiency')}. (a) Accuracy against model size, both "
-           f"axes logarithmic. (b) Inference latency against lookback length, "
-           f"with O(L) and O(L²) references anchored at the shortest length.")
+           f"Figure {fig('efficiency')}. Cost against benefit. (a) Mean MSE "
+           f"over all cells against trainable parameters, parameter axis "
+           f"logarithmic, where down and left is better. (b) Inference "
+           f"latency against lookback length, both axes logarithmic, with "
+           f"O(L) and O(L²) references anchored at the shortest length.")
 
     document.add_heading("5.6 Descriptive comparison across cells", level=2)
     para(document,
@@ -1197,8 +1203,7 @@ def results(document, f: dict) -> None:
     figure(document, FIGURES / "fig9_ranks.png",
            f"Figure {fig('ranks')}. Mean rank of each model over the "
            f"{f['cells_total']} dataset-horizon cells, lower is better. Bars "
-           f"show the range of ranks attained. This is a descriptive summary; "
-           f"the inferential analysis is in Appendix D.")
+           f"show the range of ranks attained.")
 
 
 # --------------------------------------------------------------------------
@@ -1540,8 +1545,9 @@ def appendices(document, f: dict) -> None:
               f"are two-sided and uncorrected; see the dependence and "
               f"resolution caveats above.")
     figure(document, FIGURES / "fig10_cd.png",
-           f"Figure {fig('cd')}. Nemenyi critical-difference diagram over the "
-           f"{f['n_cells_tested']} cells, carrying the dependence and "
+           f"Figure {fig('cd')}. Nemenyi critical-difference diagram of mean "
+           f"rank over the {f['n_cells_tested']} dataset-horizon cells, best "
+           f"rank on the left, carrying the dependence and "
            f"multiple-comparison caveats of this appendix. Methods joined by "
            f"a bar are not distinguishable at the uncorrected 0.05 level.")
 

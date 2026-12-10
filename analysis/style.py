@@ -62,6 +62,17 @@ def tidy(ax) -> None:
         ax.spines[side].set_visible(False)
 
 
+def panel(ax, letter: str) -> None:
+    """Label a panel with its letter and nothing else.
+
+    What a panel shows belongs in the caption, where it is set in the body
+    font and can be read at full size, rather than in a title that has to be
+    shortened to fit and is then repeated in the caption anyway. Figures here
+    therefore carry axis labels, legends and these letters, and no prose.
+    """
+    ax.set_title(f"({letter})", loc="left", fontsize=9.5, fontweight="bold")
+
+
 def save(fig, path, also_pdf: bool = True) -> str:
     """Write a figure as PNG, and as PDF for the camera-ready version."""
     path.parent.mkdir(parents=True, exist_ok=True)

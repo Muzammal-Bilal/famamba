@@ -305,6 +305,30 @@ selection rule, describe the panels as illustrative of those rules rather than
 typical of the split, and note that Autoformer saved no predictions for this
 cell.
 
+**Descriptive text removed from inside every figure.** Panels previously
+carried titles that stated a finding — "Energy is concentrated at low
+frequency, but seasonal peaks sit well above it", "Real poles trade memory
+against bandwidth one for one", "Over-smoothing (below the line = too smooth)"
+— and the architecture diagram carried its own bold title. Those sentences had
+to be shortened to fit a panel, were set in 9 pt, and were then said again in
+the caption. Every panel now carries its letter and nothing else, through a
+single `style.panel()` helper, and the description lives in the caption where
+it is set in the body font. Axis labels, legends, tick labels and the scale
+annotations that are part of a diagram's construction (the CD bar, the
+"intended band" and "signal energy" reference lines) stay, since they identify
+graphical elements rather than describe the figure.
+
+Captions were extended to carry what the titles had said. Where a panel used
+to be titled with its dataset name, the caption now enumerates the panels —
+"(a) ETTh1, (b) ETTm1, (c) Weather, (d) Electricity" — and that enumeration is
+generated in `panel_facts()` from the same `DATASET_ORDER` and `LETTERS` the
+figures iterate, so a dataset appearing or dropping out moves the figure and
+its caption together instead of leaving the caption pointing at the wrong
+panel. The window indices Figure 6 used to print in its panel titles are
+likewise recomputed for the caption rather than typed in. Removing the
+architecture diagram's title left a band of white space, so its axis limit and
+height were reduced to match.
+
 **Figure 9 split in two.** The mean-rank panel became a descriptive bar chart
 with range whiskers (Figure 9); the critical-difference diagram became
 Figure 10 in Appendix D.
@@ -388,11 +412,13 @@ to be fully verified or submission-ready while they stand.
 
 1. **Word count definition, now close to the limit.** The assignment caps the
    manuscript at 10,000 words without saying what counts. The narrative text
-   — prose, display equations and the table and figure captions — is 9,932
-   words, which leaves 68 words of headroom; the gap-synthesis paragraph
-   consumed most of what the limitations rewrite freed. Adding the
+   — prose, display equations and the table and figure captions — is 9,988
+   words, which leaves only 12 words of headroom: the gap-synthesis paragraph
+   consumed what the limitations rewrite freed, and moving the figure panel
+   descriptions into the captions moved words from the figures, which are not
+   counted, into text that is. Adding the
    table cells (2,121, which includes the Algorithm 1 listing), the
-   bibliography (768) and the headings (139) gives 12,960. The build and
+   bibliography (768) and the headings (139) gives 13,016. The build and
    `check_rubric` now print both figures with the breakdown so the judgement is
    visible rather than buried, and the check is applied to the narrative count.
    **An author should confirm which rule the venue applies.** If the inclusive

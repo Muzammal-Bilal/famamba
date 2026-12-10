@@ -39,6 +39,13 @@ DATASET_LABELS = {
 HORIZONS = [96, 192, 336, 720]
 BAND_NAMES = ["trend", "low", "mid", "high"]
 
+#: Panel letters, in the order a figure fills its grid. Figures label panels
+#: with a letter and nothing else, so the caption has to name what each
+#: letter holds; both come from this list and from DATASET_ORDER above, so a
+#: dataset appearing or dropping out moves the figure and its caption
+#: together rather than leaving the caption pointing at the wrong panel.
+LETTERS = "abcdefgh"
+
 #: Baselines kept out of the headline table, with the reason the paper gives.
 #: Empty once the whole grid was rerun on one GPU: the only reason anything was
 #: ever excluded was CPU cost. Named rather than inferred from how much of the

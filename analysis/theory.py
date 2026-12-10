@@ -266,7 +266,8 @@ def make_figure(payload: dict) -> Path:
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    from .style import PAGE_WIDTH
+    # Imported by name: the panel loops below bind a local called "style".
+    from .style import PAGE_WIDTH, panel
 
     FIG_DIR.mkdir(parents=True, exist_ok=True)
     # Two by two, at the width the manuscript actually inserts: four panels in
@@ -284,7 +285,7 @@ def make_figure(payload: dict) -> Path:
                 label=rf"$\tau={tau}$")
     ax.axvline(2 * np.pi / 24, color="0.4", lw=0.8)
     ax.text(2 * np.pi / 24 * 1.1, -34, "daily", fontsize=8, color="0.3")
-    ax.set_title("(a) Real pole: longer memory,\nmore seasonal attenuation", fontsize=9)
+    panel(ax, "a")
     ax.set_xlabel(r"$\theta$ (rad/sample)"); ax.set_ylabel("gain (dB, rel. DC)")
     ax.set_ylim(-40, 3); ax.legend(fontsize=7.5, frameon=False)
 
@@ -298,8 +299,7 @@ def make_figure(payload: dict) -> Path:
         ax.plot(theta, 20 * np.log10(mag / mag.max()), style, color="#2166ac",
                 label=rf"$\tau={tau}$")
     ax.axvline(omega, color="0.4", lw=0.8)
-    ax.set_title("(b) Complex pole: the peak stays at\nthe band, memory only sharpens it",
-                 fontsize=9)
+    panel(ax, "b")
     ax.set_xlabel(r"$\theta$ (rad/sample)"); ax.set_ylim(-40, 3)
     ax.set_ylabel("gain (dB, rel. peak)")
     ax.legend(fontsize=7.5, frameon=False)
@@ -312,7 +312,7 @@ def make_figure(payload: dict) -> Path:
     ax.loglog(taus, cuts, "o-", color="#b2182b", label="real pole")
     ax.loglog(taus, [2 * np.pi / 24] * len(taus), "--", color="#2166ac",
               label="complex pole (daily)")
-    ax.set_title("(c) Real poles trade memory\nagainst bandwidth one for one", fontsize=9)
+    panel(ax, "c")
     ax.set_xlabel(r"memory $\tau$ (samples)")
     ax.set_ylabel("passband edge (rad/sample)")
     ax.legend(fontsize=7.5, frameon=False)
@@ -328,8 +328,7 @@ def make_figure(payload: dict) -> Path:
         ax.semilogx(xs, ys, "o-", color=colour, label=label)
     ax.axhline(target, color="0.4", lw=0.8, ls=":")
     ax.text(0.006, target * 0.80, "intended band", fontsize=8, color="0.3")
-    ax.set_title("(d) With entangled ZOH the resonance\n"
-                 r"drifts as $\Delta$ changes", fontsize=9)
+    panel(ax, "d")
     ax.set_xlabel(r"$\Delta$"); ax.set_ylabel("peak (rad/sample)")
     ax.set_ylim(-0.02, target * 1.45)
     ax.legend(fontsize=7.5, frameon=False, loc="center right")

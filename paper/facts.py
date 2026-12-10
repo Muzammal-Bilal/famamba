@@ -16,9 +16,10 @@ import numpy as np
 import pandas as pd
 
 from analysis import stats as stats_module
-from analysis.aggregate import (DATASET_LABELS, MODEL_LABELS, MODEL_ORDER, ROOT,
-                                RUNS_DIR, aggregate_seeds, improvement_over,
-                                load_runs, main_runs, pivot_metric, rank_models)
+from analysis.aggregate import (DATASET_LABELS, DATASET_ORDER, LETTERS,
+                                MODEL_LABELS, MODEL_ORDER, ROOT, RUNS_DIR,
+                                aggregate_seeds, improvement_over, load_runs,
+                                main_runs, pivot_metric, rank_models)
 from analysis.dataset_facts import PUBLISHED
 from src.config import load_config
 
@@ -722,6 +723,64 @@ def efficiency_facts() -> dict:
     return out
 
 
+def panel_facts(agg: pd.DataFrame) -> dict:
+    """What each lettered panel of the dataset grids contains.
+
+    The figures carry only their panel letters, so the caption has to say
+    which dataset each letter holds. Working that out here, from the same
+    ordering ``analysis/make_figures.py`` fills the grids in, means a dataset
+    appearing or dropping out moves the figure and the caption together
+    instead of leaving the caption pointing at the wrong panel.
+    """
+    facts: dict[str, str] = {}
+    if agg.empty:
+        return {"fig_main_panels": PENDING, "fig_pbse_panels": PENDING,
+                "fig_pbse_last_panel": PENDING, "fig_qualitative_windows": PENDING}
+
+    table = pivot_metric(agg, "mse_mean")
+    levels = (set(table.index.get_level_values("dataset"))
+              if not table.empty else set())
+    present = [k for k in DATASET_ORDER if k in levels]
+    enumerated = ", ".join(f"({letter}) {DATASET_LABELS[key]}"
+                           for letter, key in zip(LETTERS, present))
+    facts["fig_main_panels"] = enumerated or PENDING
+
+    # Figure 5 draws the same datasets and then one extra panel.
+    banded = [k for k in DATASET_ORDER
+              if k in set(agg["dataset"])] if "dataset" in agg else []
+    facts["fig_pbse_panels"] = ", ".join(
+        f"({letter}) {DATASET_LABELS[key]}"
+        for letter, key in zip(LETTERS, banded)) or PENDING
+    facts["fig_pbse_last_panel"] = (f"({LETTERS[len(banded)]})" if banded
+                                    else PENDING)
+
+    # Figure 6 picks its two windows by rule; the caption names the rule and
+    # the index, which the panels used to carry in their titles.
+    facts["fig_qualitative_windows"] = _qualitative_windows()
+
+    # Figure 7(c) draws the poles of one run, the first with bands recorded.
+    for path in sorted(RUNS_DIR.glob("*famamba*.json")):
+        payload = json.loads(path.read_text())
+        if payload.get("bands"):
+            key = str(payload["dataset"]).lower()
+            facts["band_poles_dataset"] = DATASET_LABELS.get(key, key)
+            break
+    return facts
+
+
+def _qualitative_windows() -> str:
+    """The two windows Figure 6 draws, identified by rule and by index."""
+    for path in sorted(RUNS_DIR.glob("*famamba*_pred.npz")):
+        true = np.load(path)["true"]
+        roughness = np.abs(np.diff(true[:, :, -1], axis=1)).sum(axis=1)
+        median = int(np.argsort(roughness)[len(roughness) // 2])
+        return (f"(a) the window at the median of total absolute "
+                f"step-to-step change in the ground truth, index {median}, "
+                f"and (b) the window at the maximum, index "
+                f"{int(np.argmax(roughness))}, of {len(roughness)}")
+    return PENDING
+
+
 def collect() -> Facts:
     """Assemble every fact the manuscript needs."""
     frame = load_runs()
@@ -740,6 +799,7 @@ def collect() -> Facts:
     facts.update(published_gap_facts(agg))
     facts.update(reproduction_facts())
     facts.update(efficiency_facts())
+    facts.update(panel_facts(agg))
     return facts
 
 

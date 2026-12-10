@@ -29,7 +29,7 @@ import pandas as pd
 from . import stats as stats_module
 from . import style
 from .aggregate import (BAND_NAMES, DATASET_LABELS, DATASET_ORDER, FIG_DIR,
-                        HORIZONS, MODEL_LABELS, MODEL_ORDER, ROOT,
+                        HORIZONS, LETTERS, MODEL_LABELS, MODEL_ORDER, ROOT,
                         aggregate_seeds, load_runs, main_runs, pivot_metric)
 from .dataset_facts import DATASET_FACTS
 
@@ -73,8 +73,7 @@ def figure1_motivation() -> str | None:
         ax.axvline(1.0 / period, color="0.6", lw=0.7, ls=":")
     ax.set_xlabel("frequency (cycles/sample)")
     ax.set_ylabel("normalised power")
-    ax.set_title("(a) Energy is concentrated at low frequency, "
-                 "but seasonal peaks sit well above it")
+    style.panel(ax, "a")
     ax.legend(ncol=4, fontsize=8)
     style.tidy(ax)
 
@@ -98,8 +97,7 @@ def figure1_motivation() -> str | None:
         ax.set_xticklabels([DATASET_LABELS[k] for k in keys], rotation=20,
                            ha="right")
         ax.set_ylabel("share of total energy")
-        ax.set_title("(b) The non-trend bands hold a few per cent\n"
-                     "of the energy, and almost all of the shape")
+        style.panel(ax, "b")
         ax.legend(ncol=4, loc="upper center", fontsize=7.5,
                   columnspacing=1.0, handlelength=1.2, handletextpad=0.4)
     style.tidy(ax)
@@ -124,8 +122,7 @@ def figure1_motivation() -> str | None:
     ax.set_ylim(1e-4, 4)
     ax.set_xlabel(r"$\theta$ (rad/sample)")
     ax.set_ylabel("gain relative to DC")
-    ax.set_title("(c) A real-pole SSM spanning the lookback\n"
-                 "attenuates those peaks by 10-30 dB")
+    style.panel(ax, "c")
     ax.legend(loc="upper right", fontsize=7.5)
     style.tidy(ax)
 
@@ -145,9 +142,12 @@ def figure3_architecture() -> str:
     # Three stacked stages rather than one 13-inch strip. The page is 6.6 in
     # wide whatever the diagram wants, and a strip that wide arrives at half
     # scale with 4 pt labels.
-    fig, ax = plt.subplots(figsize=(style.PAGE_WIDTH, 6.6))
+    # The y limit stops just above the top row of boxes and the height is set
+    # to match, so the units stay square and no band of white space is left
+    # where the in-figure title used to be.
+    fig, ax = plt.subplots(figsize=(style.PAGE_WIDTH, 5.7))
     ax.set_xlim(0, 100)
-    ax.set_ylim(0, 100)
+    ax.set_ylim(0, 86)
     ax.axis("off")
     ax.grid(False)
 
@@ -167,9 +167,9 @@ def figure3_architecture() -> str:
 
     pale, band, ours, head = "#eef3f8", "#dceaf5", "#cfe0ef", "#f3e6e6"
 
-    # The diagram carries the components and the flow; what each stage means
-    # is in the caption, where it can be read at full size.
-    ax.text(0, 97.5, "Frequency-Aware Mamba (FAMamba)", fontsize=11, weight="bold")
+    # The diagram carries the components and the flow and nothing else; what
+    # each stage means, and which parts are new, is in the caption, where it
+    # can be read at full size.
 
     # --- input and normalisation ---
     box(10, 73, 33, 11,
@@ -247,7 +247,7 @@ def figure4_main(agg: pd.DataFrame) -> str | None:
     axes = grid.ravel()
     for ax in axes[len(present):]:
         ax.axis("off")
-    for ax, key in zip(axes, present):
+    for position, (ax, key) in enumerate(zip(axes, present)):
         block = table.loc[key]
         for model in [m for m in MODEL_ORDER if m in block.columns]:
             values = block[model]
@@ -256,7 +256,7 @@ def figure4_main(agg: pd.DataFrame) -> str | None:
                     color=style.PALETTE[model], label=MODEL_LABELS[model],
                     lw=2.0 if ours else 1.2, zorder=3 if ours else 2,
                     ls="-" if ours else "--", alpha=1.0 if ours else 0.85)
-        ax.set_title(DATASET_LABELS[key])
+        style.panel(ax, LETTERS[position])
         ax.set_xlabel("forecast horizon")
         ax.set_xticks(HORIZONS)
         ax.set_ylabel("test MSE")
@@ -294,7 +294,7 @@ def figure5_pbse(agg: pd.DataFrame) -> str | None:
     for ax in axes[len(present) + 1:]:
         ax.axis("off")
 
-    for ax, key in zip(axes, present):
+    for position, (ax, key) in enumerate(zip(axes, present)):
         block = grouped[grouped["dataset"] == key]
         models = [m for m in MODEL_ORDER if m in set(block["model"])]
         width = 0.8 / max(len(models), 1)
@@ -309,7 +309,7 @@ def figure5_pbse(agg: pd.DataFrame) -> str | None:
         ax.axhline(1.0, color="0.35", lw=0.9, ls=":")
         ax.set_xticks(positions + 0.4 - width / 2)
         ax.set_xticklabels(BAND_NAMES)
-        ax.set_title(DATASET_LABELS[key])
+        style.panel(ax, LETTERS[position])
         ax.set_xlabel("frequency band")
         ax.set_ylabel("per-band spectral error")
         style.tidy(ax)
@@ -328,7 +328,7 @@ def figure5_pbse(agg: pd.DataFrame) -> str | None:
     ax.set_xticklabels([MODEL_LABELS[m].split(" (")[0] for m in models],
                        rotation=35, ha="right")
     ax.set_ylabel("high-band retention ratio")
-    ax.set_title("Over-smoothing\n(below the line = too smooth)")
+    style.panel(ax, LETTERS[len(present)])
     style.tidy(ax)
 
     handles, labels = axes[0].get_legend_handles_labels()
@@ -354,7 +354,7 @@ def figure6_qualitative() -> str | None:
 
     runs = ROOT / "results" / "runs"
     available = {}
-    for path in runs.glob("*_pred.npz"):
+    for path in sorted(runs.glob("*_pred.npz")):
         stem = path.name.replace("_pred.npz", "")
         for model in ["famamba", "vanilla_mamba", "dlinear", "patchtst", "itransformer"]:
             if f"_{model}_" in stem:
@@ -376,16 +376,15 @@ def figure6_qualitative() -> str | None:
         reference = np.load(next(iter(paths.values())))
         true = reference["true"]
         # Both windows are chosen by a stated rule rather than sampled, and
-        # the rule is named in each panel title so the reader is not left to
-        # assume these are representative draws. Roughness here is the total
-        # absolute step-to-step change of the target, which stands in for
-        # high-frequency content without needing a second transform.
+        # the caption names the rule and the index of each so the reader is
+        # not left to assume these are representative draws. Roughness here
+        # is the total absolute step-to-step change of the target, which
+        # stands in for high-frequency content without a second transform.
         roughness = np.abs(np.diff(true[:, :, -1], axis=1)).sum(axis=1)
         picks = [int(np.argsort(roughness)[len(roughness) // 2]),
                  int(np.argmax(roughness))]
 
-        titles = ["median-roughness window", "roughest window"]
-        for col, (index, caption) in enumerate(zip(picks, titles)):
+        for col, index in enumerate(picks):
             ax = axes[row][col]
             ax.plot(true[index, :, -1], color="0.15", lw=1.6, label="ground truth")
             for model, path in paths.items():
@@ -394,8 +393,7 @@ def figure6_qualitative() -> str | None:
                         lw=1.5 if model == "famamba" else 1.0,
                         ls="-" if model == "famamba" else "--",
                         label=MODEL_LABELS[model], alpha=0.95)
-            ax.set_title(f"({'ab'[col]}) {dataset} OT, {caption} "
-                         f"(index {index} of {len(roughness)})")
+            style.panel(ax, LETTERS[2 * row + col])
             ax.set_xlabel("step ahead")
             ax.set_ylabel("standardised value")
             style.tidy(ax)
@@ -472,7 +470,7 @@ def figure7_interpretability() -> str | None:
     ax.set_yticklabels([DATASET_LABELS[k] for k in DATASET_ORDER])
     ax.set_xlabel("normalised frequency")
     ax.set_xscale("symlog", linthresh=1e-2)
-    ax.set_title("(a) Learned band centres (filled)\nversus initialisation (hollow)")
+    style.panel(ax, "a")
     style.tidy(ax)
     # The hollow markers are recomputed from the training split, so without the
     # datasets the panel still draws but loses the comparison its caption
@@ -505,7 +503,7 @@ def figure7_interpretability() -> str | None:
         ax.set_xticks([t for t, _ in ticks])
         ax.set_xticklabels([label for _, label in ticks], fontsize=8)
     ax.set_ylabel("band width (normalised frequency)")
-    ax.set_title("(b) Learned band widths")
+    style.panel(ax, "b")
     style.tidy(ax)
 
     # (c) The poles themselves, on the unit disc.
@@ -533,7 +531,7 @@ def figure7_interpretability() -> str | None:
     ax.set_ylim(-1.15, 1.15)
     ax.set_xlabel("Re")
     ax.set_ylabel("Im")
-    ax.set_title(f"(c) Poles inside the unit disc\n({records[0]['dataset']})")
+    style.panel(ax, "c")
     ax.legend(fontsize=7, loc="lower left")
     ax.grid(False)
     style.tidy(ax)
@@ -545,7 +543,7 @@ def figure7_interpretability() -> str | None:
 # --------------------------------------------------------------------------
 # Figure 8: efficiency and the critical-difference diagram
 # --------------------------------------------------------------------------
-def _critical_difference(ax, mean_ranks: dict, cd: float, n_cells: int) -> None:
+def _critical_difference(ax, mean_ranks: dict, cd: float) -> None:
     """Demsar's critical-difference diagram: ranks on a line, cliques joined."""
     items = sorted(mean_ranks.items(), key=lambda kv: kv[1])
     names = [n for n, _ in items]
@@ -580,9 +578,9 @@ def _critical_difference(ax, mean_ranks: dict, cd: float, n_cells: int) -> None:
                     solid_capstyle="round")
             level += 0.3
 
+    # The CD bar is the diagram's scale, not a description of it, so it stays.
     ax.plot([low + 0.1, low + 0.1 + cd], [1.55, 1.55], color="0.2", lw=1.6)
     ax.text(low + 0.1 + cd / 2, 1.72, f"CD = {cd:.2f}", ha="center", fontsize=8)
-    ax.set_title(f"Mean rank over {n_cells} dataset-horizon cells", fontsize=9.5)
 
 
 def figure8_efficiency(agg: pd.DataFrame) -> str | None:
@@ -634,7 +632,7 @@ def figure8_efficiency(agg: pd.DataFrame) -> str | None:
         ax.xaxis.set_minor_formatter(mticker.NullFormatter())
         ax.set_xlabel("trainable parameters")
         ax.set_ylabel("mean MSE over all cells")
-        ax.set_title("(a) Accuracy against model size")
+        style.panel(ax, "a")
     style.tidy(ax)
 
     # (b) Latency against lookback: the linear-scaling claim.
@@ -660,7 +658,7 @@ def figure8_efficiency(agg: pd.DataFrame) -> str | None:
                       lw=0.8, ls="-.", label=r"$O(L^2)$ reference")
         ax.set_xlabel("lookback length")
         ax.set_ylabel("inference (ms/batch)")
-        ax.set_title("(b) Cost against sequence length")
+        style.panel(ax, "b")
         ax.legend(fontsize=6.8, ncol=2, columnspacing=0.8,
                   handlelength=1.4, handletextpad=0.4, loc="upper left")
     style.tidy(ax)
@@ -734,7 +732,7 @@ def figure10_cd(agg: pd.DataFrame) -> str | None:
     style.apply()
     fig, ax = plt.subplots(figsize=(style.PAGE_WIDTH, 2.9))
     _critical_difference(ax, friedman["mean_ranks"],
-                         friedman["critical_difference"], friedman["n_cells"])
+                         friedman["critical_difference"])
     fig.tight_layout()
     return style.save(fig, FIG_DIR / "fig10_cd.png")
 
